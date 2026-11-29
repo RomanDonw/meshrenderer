@@ -24,7 +24,7 @@
 static const char *memallocfailstr = "memory allocation failed";
 
 static unsigned int fbfixedwidth = 0, fbfixedheight = 0;
-static Framebuffer fbs[2] = {0};
+static Framebuffer fbs[3] = {0};
 
 static GLint u_proj = -1, modelprog = 0;
 static unsigned int winwidth = 1, winheight = 1;
@@ -45,6 +45,7 @@ static void onresize(GLFWwindow *window, int width, int height)
     {
         fb_resize(fbs, winwidth, winheight);
         fb_resize(fbs + 1, winwidth, winheight);
+        fb_resize(fbs + 2, winwidth, winheight);
     }
 }
 
@@ -198,32 +199,58 @@ int main(int argc, char *argv[])
 
     // ==========================================================================================
 
-    GLuint screenprog = glCreateProgram();
-    if (shprog_addshader(screenprog, GL_VERTEX_SHADER, screenshaders.vertex, &log))
+    GLuint ppe1prog = glCreateProgram();
+    if (shprog_addshader(ppe1prog, GL_VERTEX_SHADER, ppe1shaders.vertex, &log))
     {
-        if (log) { printf("failed compiling vertex shader for screen shader program:\n%s\n", log); free(log); }
+        if (log) { printf("failed compiling vertex shader for shader program of post-processing stage 1:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
-    if (shprog_addshader(screenprog, GL_FRAGMENT_SHADER, screenshaders.fragment, &log))
+    if (shprog_addshader(ppe1prog, GL_FRAGMENT_SHADER, ppe1shaders.fragment, &log))
     {
-        if (log) { printf("failed compiling fragment shader for screen shader program:\n%s\n", log); free(log); }
+        if (log) { printf("failed compiling fragment shader for shader program of post-processing stage 1:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
-    if (shprog_link(screenprog, &log))
+    if (shprog_link(ppe1prog, &log))
     {
-        if (log) { printf("failed linking screen shader program:\n%s\n", log); free(log); }
+        if (log) { printf("failed linking shader program for post-processing stage 1:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
 
-    glUseProgram(screenprog);
+    glUseProgram(ppe1prog);
 
-    GLint u_time = glGetUniformLocation(screenprog, "time");
+    GLint u_time = glGetUniformLocation(ppe1prog, "time");
 
-    glUniform1i(glGetUniformLocation(screenprog, "screen"), 0);
-    glUniform1i(glGetUniformLocation(screenprog, "noise"), 1);
+    glUniform1i(glGetUniformLocation(ppe1prog, "screen"), 0);
+    glUniform1i(glGetUniformLocation(ppe1prog, "noise"), 1);
+
+    // ==========================================================================================
+
+    GLuint ppe2prog = glCreateProgram();
+    if (shprog_addshader(ppe2prog, GL_VERTEX_SHADER, ppe2shaders.vertex, &log))
+    {
+        if (log) { printf("failed compiling vertex shader for shader program of post-processing stage 2:\n%s\n", log); free(log); }
+        else puts(memallocfailstr);
+        goto errorquit_glfw;
+    }
+    if (shprog_addshader(ppe2prog, GL_FRAGMENT_SHADER, ppe2shaders.fragment, &log))
+    {
+        if (log) { printf("failed compiling fragment shader for shader program of post-processing stage 2:\n%s\n", log); free(log); }
+        else puts(memallocfailstr);
+        goto errorquit_glfw;
+    }
+    if (shprog_link(ppe2prog, &log))
+    {
+        if (log) { printf("failed linking shader program of post-processing stage 2:\n%s\n", log); free(log); }
+        else puts(memallocfailstr);
+        goto errorquit_glfw;
+    }
+
+    glUseProgram(ppe2prog);
+
+    glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
 
     // ==========================================================================================
 
@@ -358,8 +385,14 @@ int main(int argc, char *argv[])
 
     fb_init(fbs, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, true, MSAAsamples);
     printf("Framebuffer 0 complete status: %s.\n", fb_checkcomplete(fbs) ? "yes" : "no");
-    fb_init(fbs + 1, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, false, 0);
-    printf("Framebuffer 1 complete status: %s.\n", fb_checkcomplete(fbs + 1) ? "yes" : "no");
+    if (MSAAsamples)
+    {
+        fb_init(fbs + 1, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, false, 0);
+        printf("Framebuffer 1 complete status: %s.\n", fb_checkcomplete(fbs + 1) ? "yes" : "no");
+    }
+    else puts("Framebuffer 1 complete status: (disabled).");
+    fb_init(fbs + 2, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, false, 0);
+    printf("Framebuffer 2 complete status: %s.\n", fb_checkcomplete(fbs + 2) ? "yes" : "no");
 
     // ==========================================================================================
 
@@ -484,11 +517,11 @@ int main(int argc, char *argv[])
 
         // ==========================================================================================
 
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glUseProgram(screenprog);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbs[2].fb);
+        glUseProgram(ppe1prog);
         glEnable(GL_CULL_FACE);
         glDisable(GL_DEPTH_TEST);
-        glViewport(0, 0, winwidth, winheight);
+        glViewport(0, 0, fbfixedwidth ? fbfixedwidth : winwidth, fbfixedheight ? fbfixedheight : winheight);
 
         glUniform1f(u_time, currentframetime);
 
@@ -505,7 +538,21 @@ int main(int argc, char *argv[])
         glBindVertexArray(ndcquad.VAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
 
-        // ======================================================
+        // ==========================================================================================
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glUseProgram(ppe2prog);
+        glEnable(GL_CULL_FACE);
+        glDisable(GL_DEPTH_TEST);
+        glViewport(0, 0, winwidth, winheight);
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, fbs[2].texcolor);
+
+        glBindVertexArray(ndcquad.VAO);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
+
+        // ==========================================================================================
 
         glfwSwapBuffers(w);
         glfwPollEvents();

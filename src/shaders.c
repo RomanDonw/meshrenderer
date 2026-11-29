@@ -39,7 +39,7 @@ const shadersourcepair modelshaders =
     "}"
 };
 
-const shadersourcepair screenshaders =
+const shadersourcepair ppe1shaders =
 {
     .vertex = ""
     "#version 330 core\n"
@@ -131,4 +131,33 @@ const shadersourcepair screenshaders =
 
         "FragmentColor = vec4(tr, tg, tb, f.a);\n"
     "}"
+};
+
+const shadersourcepair ppe2shaders =
+{
+    .vertex = ""
+    "#version 330 core\n"
+    
+    "layout (location = 0) in vec2 pos;\n"
+
+    "out vec2 uv;\n"
+
+    "void main(void)\n"
+    "{\n"
+        "gl_Position = vec4(pos, 0, 1);\n"
+        "uv = (pos + vec2(1)) * vec2(0.5);\n"
+    "}",
+
+    .fragment = ""
+    "#version 330 core\n"
+
+    "in vec2 uv;\n"
+    "out vec4 FragmentColor;\n"
+
+    "uniform sampler2D screen;\n"
+
+    "void main(void)\n"
+    "{\n"
+        "FragmentColor = texture(screen, uv);"
+    "}\n"
 };
