@@ -82,14 +82,14 @@ const shadersourcepair ppe1shaders =
 
     "#define PI 3.14159265358979323846\n"
 
-    "const float kernelstep = 0.001;\n"
+    "const float kernelstep = 0.005;\n"
     "const uvec2 kernelsize = uvec2(3, 3);\n"
     "const uvec2 kernelcenter = uvec2(1, 1);\n"
     "const vec3 kernelmul[kernelsize.x * kernelsize.y] = vec3[]\n"
     "(\n"
-        "vec3(2), vec3(2), vec3(2),\n"
-        "vec3(2), vec3(-15), vec3(2),\n"
-        "vec3(2), vec3(2), vec3(2)\n"
+        "vec3(0), vec3(0), vec3(0),\n"
+        "vec3(0.5, 0, 0), vec3(0.5, 1, 0.5), vec3(0, 0, 0.5),\n"
+        "vec3(0), vec3(0), vec3(0)\n"
     ");\n"
 
     "void main(void)\n"
@@ -156,14 +156,14 @@ const shadersourcepair ppe2shaders =
 
     "uniform sampler2D screen;\n"
 
-    "const float kernelstep = 0.0015;\n"
+    "const float kernelstep = 0.0005;\n"
     "const uvec2 kernelsize = uvec2(3, 3);\n"
     "const uvec2 kernelcenter = uvec2(1, 1);\n"
     "const vec3 kernelmul[kernelsize.x * kernelsize.y] = vec3[]\n"
     "(\n"
-        "vec3(0.0625), vec3(0.125), vec3(0.0625),\n"
-        "vec3(0.125), vec3(0.25), vec3(0.125),\n"
-        "vec3(0.0625), vec3(0.125), vec3(0.0625)\n"
+        "vec3(2), vec3(2), vec3(2),\n"
+        "vec3(2), vec3(-15), vec3(2),\n"
+        "vec3(2), vec3(2), vec3(2)\n"
     ");\n"
 
     "void main(void)\n"
