@@ -58,7 +58,9 @@ static void onscroll(GLFWwindow *w, double x, double y)
 }
 
 static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata)
-{ printf("[source: %u, type: %u, id: %u, severity: %u]: %s\n", source, type, id, severity, message); }
+{ printf("GLdebug: [source: %u, type: %u, id: %u, severity: %u]: %s\n", source, type, id, severity, message); }
+
+static void onerror(int code, const char *message) { printf("GLFW error %d: %s.\n", code, message); }
 
 #define WIN_STARTUP_WIDTH 800
 #define WIN_STARTUP_HEIGHT 600
@@ -132,12 +134,15 @@ int main(int argc, char *argv[])
 
     if (!glfwInit()) { puts("failed to initialize GLFW"); return 1; }
 
+    glfwSetErrorCallback(onerror);
+
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 
     GLFWwindow *w;
-    if (!(w = glfwCreateWindow(WIN_STARTUP_WIDTH, WIN_STARTUP_HEIGHT, "Mesh renderer", NULL, NULL))) { puts("error creating window"); goto errorquit_glfw; }
+    if (!(w = glfwCreateWindow(WIN_STARTUP_WIDTH, WIN_STARTUP_HEIGHT, "Mesh renderer", NULL, NULL)))
+    { puts("failed creating window"); goto errorquit_glfw; }
     glfwMakeContextCurrent(w);
     glfwSetScrollCallback(w, onscroll);
 
