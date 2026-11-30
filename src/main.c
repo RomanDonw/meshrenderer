@@ -221,7 +221,7 @@ int main(int argc, char *argv[])
 
     glUseProgram(ppe1prog);
 
-    GLint u_time = glGetUniformLocation(ppe1prog, "time");
+    GLint u_ppe1_time = glGetUniformLocation(ppe1prog, "time");
 
     glUniform1i(glGetUniformLocation(ppe1prog, "screen"), 0);
     glUniform1i(glGetUniformLocation(ppe1prog, "noise"), 1);
@@ -249,6 +249,8 @@ int main(int argc, char *argv[])
     }
 
     glUseProgram(ppe2prog);
+
+    GLint u_ppe2_time = glGetUniformLocation(ppe2prog, "time");
 
     glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
 
@@ -415,6 +417,7 @@ int main(int argc, char *argv[])
     glClearColor(0, 0, 0, 1);
     glCullFace(GL_BACK);
     double lastframetime = 0, lastmousex = winwidth / 2.0, lastmousey = winheight / 2.0;
+    bool frametype = false;
     glfwSetTime(0);
     while (!glfwWindowShouldClose(w))
     {
@@ -523,7 +526,7 @@ int main(int argc, char *argv[])
         glDisable(GL_DEPTH_TEST);
         glViewport(0, 0, fbfixedwidth ? fbfixedwidth : winwidth, fbfixedheight ? fbfixedheight : winheight);
 
-        glUniform1f(u_time, currentframetime);
+        glUniform1f(u_ppe1_time, currentframetime);
 
         for (size_t j = 0; j < noisetexheight; j++)
             for (size_t i = 0; i < noisetexwidth; i++)
@@ -545,6 +548,8 @@ int main(int argc, char *argv[])
         glEnable(GL_CULL_FACE);
         glDisable(GL_DEPTH_TEST);
         glViewport(0, 0, winwidth, winheight);
+
+        glUniform1f(u_ppe2_time, currentframetime);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbs[2].texcolor);

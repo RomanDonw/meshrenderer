@@ -156,18 +156,21 @@ const shadersourcepair ppe2shaders =
 
     "uniform sampler2D screen;\n"
 
+    "uniform float time;\n"
+
     "const float kernelstep = 0.0005;\n"
     "const uvec2 kernelsize = uvec2(3, 3);\n"
     "const uvec2 kernelcenter = uvec2(1, 1);\n"
     "const vec3 kernelmul[kernelsize.x * kernelsize.y] = vec3[]\n"
     "(\n"
-        "vec3(2), vec3(2), vec3(2),\n"
-        "vec3(2), vec3(-15), vec3(2),\n"
-        "vec3(2), vec3(2), vec3(2)\n"
+        "vec3(-1), vec3(-1), vec3(-1),\n"
+        "vec3(-1), vec3(9), vec3(-1),\n"
+        "vec3(-1), vec3(-1), vec3(-1)\n"
     ");\n"
 
     "void main(void)\n"
     "{\n"
+        "if (uint(floor(time * 60)) % 2u == uint(floor(uv.y * 525)) % 2u) discard;"
         "vec3 f3 = vec3(0);\n"
         "for (uint j = 0u; j < kernelsize.y; j++)\n"
             "for (uint i = 0u; i < kernelsize.x; i++)\n"
