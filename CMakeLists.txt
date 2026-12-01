@@ -17,3 +17,7 @@ unset(SOURCES)
 
 find_package(glfw3 3.3 REQUIRED)
 target_link_libraries(${PROJECT_NAME} PRIVATE glfw glad stb_image)
+
+if(UNIX)
+    target_link_libraries(${PROJECT_NAME} PRIVATE m)
+endif()
