@@ -258,6 +258,7 @@ int main(int argc, char *argv[])
 
     GLint u_ppe2_time = glGetUniformLocation(ppe2prog, "time");
     GLint u_ppe2_framerate = glGetUniformLocation(ppe2prog, "framerate");
+    GLint u_ppe2_frameindex = glGetUniformLocation(ppe2prog, "frameindex");
 
     glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
 
@@ -424,7 +425,7 @@ int main(int argc, char *argv[])
     glClearColor(0, 0, 0, 1);
     glCullFace(GL_BACK);
     double lastframetime = 0, lastmousex = winwidth / 2.0, lastmousey = winheight / 2.0;
-    bool frametype = false;
+    unsigned int frameindex = 0;
     glfwSetTime(0);
     while (!glfwWindowShouldClose(w))
     {
@@ -556,6 +557,8 @@ int main(int argc, char *argv[])
 
         glUniform1f(u_ppe2_time, currentframetime);
         glUniform1f(u_ppe2_framerate, 1 / deltatime);
+        glUniform1ui(u_ppe2_frameindex, frameindex++);
+        frameindex %= 2;
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbs[2].texcolor);

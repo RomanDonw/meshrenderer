@@ -157,7 +157,7 @@ const shadersourcepair ppe2shaders =
     "uniform sampler2D screen;\n"
 
     "uniform float time;\n"
-    "uniform float framerate;\n"
+    "uniform uint frameindex;\n"
 
     "const float kernelstep = 0.0005;\n"
     "const uvec2 kernelsize = uvec2(3, 3);\n"
@@ -176,7 +176,7 @@ const shadersourcepair ppe2shaders =
 
     "void main(void)\n"
     "{\n"
-        "if ((uint((1 - uv.y) * il_linecount) % il_scale) != (uint(time * framerate) % il_scale)) discard;"
+        "if ((uint((1 - uv.y) * il_linecount) % il_scale) != frameindex) discard;"
         "vec3 f3 = vec3(0);\n"
         "for (uint j = 0u; j < kernelsize.y; j++)\n"
             "for (uint i = 0u; i < kernelsize.x; i++)\n"
