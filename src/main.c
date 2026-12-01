@@ -135,6 +135,7 @@ int main(int argc, char *argv[])
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_DOUBLEBUFFER, GLFW_TRUE);
 
     GLFWwindow *w;
     if (!(w = glfwCreateWindow(WIN_STARTUP_WIDTH, WIN_STARTUP_HEIGHT, "Mesh renderer", NULL, NULL))) { puts("error creating window"); goto errorquit_glfw; }
@@ -251,6 +252,7 @@ int main(int argc, char *argv[])
     glUseProgram(ppe2prog);
 
     GLint u_ppe2_time = glGetUniformLocation(ppe2prog, "time");
+    GLint u_ppe2_framerate = glGetUniformLocation(ppe2prog, "framerate");
 
     glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
 
@@ -545,11 +547,10 @@ int main(int argc, char *argv[])
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glUseProgram(ppe2prog);
-        glEnable(GL_CULL_FACE);
-        glDisable(GL_DEPTH_TEST);
         glViewport(0, 0, winwidth, winheight);
 
         glUniform1f(u_ppe2_time, currentframetime);
+        glUniform1f(u_ppe2_framerate, 1 / deltatime);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbs[2].texcolor);
