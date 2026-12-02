@@ -170,7 +170,7 @@ const shadersourcepair ppe2shaders =
     ");\n"
 
     // interlacing options.
-    "const uint il_scale = 2u;\n"
+    "const uint il_scale = 3u;\n"
     "const float il_linecount = 200;\n"
     "const float il_emulatedframerate = 60;\n"
 

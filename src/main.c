@@ -558,7 +558,7 @@ int main(int argc, char *argv[])
         glUniform1f(u_ppe2_time, currentframetime);
         glUniform1f(u_ppe2_framerate, 1 / deltatime);
         glUniform1ui(u_ppe2_frameindex, frameindex++);
-        frameindex %= 2;
+        frameindex %= 3;
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbs[2].texcolor);
