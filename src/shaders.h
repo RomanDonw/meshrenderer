@@ -12,6 +12,6 @@ struct shadersourcepair
     const char *vertex, *fragment;
 } typedef shadersourcepair;
 
-extern const shadersourcepair modelshaders, ppe1shaders, ppe2shaders;
+extern const shadersourcepair modelshaders, ppe1shaders, ppe2shaders, copyfbshaders;
 
 #endif

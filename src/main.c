@@ -145,6 +145,8 @@ int main(int argc, char *argv[])
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_DEPTH_BITS, 0);
+    glfwWindowHint(GLFW_STENCIL_BITS, 0);
     glfwWindowHint(GLFW_DOUBLEBUFFER, GLFW_TRUE);
 
     GLFWwindow *w;
@@ -267,6 +269,36 @@ int main(int argc, char *argv[])
     GLint u_ppe2_frameindex = glGetUniformLocation(ppe2prog, "frameindex");
 
     glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
+
+    // ==========================================================================================
+
+    GLuint copyfbprog;
+    if (fbfixedwidth && fbfixedheight)
+    {
+        copyfbprog = glCreateProgram();
+        if (shprog_addshader(copyfbprog, GL_VERTEX_SHADER, copyfbshaders.vertex, &log))
+        {
+            if (log) { printf("failed compiling vertex shader for shader program of copy framebuffer:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+        if (shprog_addshader(copyfbprog, GL_FRAGMENT_SHADER, copyfbshaders.fragment, &log))
+        {
+            if (log) { printf("failed compiling fragment shader for shader program of copy framebuffer:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+        if (shprog_link(copyfbprog, &log))
+        {
+            if (log) { printf("failed linking shader program of copy framebuffer:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+
+        glUseProgram(copyfbprog);
+
+        glUniform1i(glGetUniformLocation(copyfbprog, "screen"), 0);
+    }
 
     // ==========================================================================================
 
@@ -432,6 +464,7 @@ int main(int argc, char *argv[])
     glCullFace(GL_BACK);
     double lastframetime = 0, lastmousex = winwidth / 2.0, lastmousey = winheight / 2.0;
     unsigned int frameindex = 0;
+    bool posteffects = true;
     glfwSetTime(0);
     while (!glfwWindowShouldClose(w))
     {
@@ -439,8 +472,18 @@ int main(int argc, char *argv[])
         double deltatime = currentframetime - lastframetime;
         lastframetime = currentframetime;
 
+        {
+            static bool epressed = false;
+            if (!epressed && glfwGetKey(w, GLFW_KEY_E) == GLFW_PRESS)
+            {
+                epressed = true;
+                posteffects = !posteffects;
+            }
+            else if (epressed && glfwGetKey(w, GLFW_KEY_E) == GLFW_RELEASE) epressed = false;
+        }
+
         glUseProgram(modelprog);
-        
+
         {
             static vec3f campos = {0, 0, 0};
             static vec2f camrot = {0, 0};
@@ -525,7 +568,6 @@ int main(int argc, char *argv[])
 
         if (MSAAsamples)
         {
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, fbs[0].fb);
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbs[1].fb);
             glBlitFramebuffer(0, 0, fbfixedwidth ? fbfixedwidth : winwidth, fbfixedheight ? fbfixedheight : winheight,
                 0, 0, fbfixedwidth ? fbfixedwidth : winwidth, fbfixedheight ? fbfixedheight : winheight,
@@ -534,10 +576,31 @@ int main(int argc, char *argv[])
 
         // ==========================================================================================
 
-        glBindFramebuffer(GL_FRAMEBUFFER, fbs[2].fb);
-        glUseProgram(ppe1prog);
         glEnable(GL_CULL_FACE);
         glDisable(GL_DEPTH_TEST);
+        glBindVertexArray(ndcquad.VAO);
+
+        if (!posteffects)
+        {
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+            if (fbfixedwidth && fbfixedheight)
+            {
+                glUseProgram(copyfbprog);
+                glViewport(0, 0, winwidth, winheight);
+
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, fbs[MSAAsamples ? 1 : 0].texcolor);
+
+                glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
+            }
+            else glBlitFramebuffer(0, 0, winwidth, winheight, 0, 0, winwidth, winheight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            goto skipPPE;
+        }
+
+        // ==========================================================================================
+
+        glBindFramebuffer(GL_FRAMEBUFFER, fbs[2].fb);
+        glUseProgram(ppe1prog);
         glViewport(0, 0, fbfixedwidth ? fbfixedwidth : winwidth, fbfixedheight ? fbfixedheight : winheight);
 
         glUniform1f(u_ppe1_time, currentframetime);
@@ -552,7 +615,6 @@ int main(int argc, char *argv[])
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbs[MSAAsamples ? 1 : 0].texcolor);
 
-        glBindVertexArray(ndcquad.VAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
 
         // ==========================================================================================
@@ -569,11 +631,11 @@ int main(int argc, char *argv[])
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbs[2].texcolor);
 
-        glBindVertexArray(ndcquad.VAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
 
         // ==========================================================================================
-
+        
+        skipPPE:
         glfwSwapBuffers(w);
         glfwPollEvents();
     }
