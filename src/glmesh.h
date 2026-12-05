@@ -17,7 +17,8 @@ struct GLMeshSurface
     size_t namesize;
     unsigned char *name; // not zero-terminated string.
 
-    GLuint VAO, VBO_VERTEX, VBO_UV, EBO;
+    // VBO_NORMAL equals to zero when mesh hasn't normals.
+    GLuint VAO, VBO_VERTEX, VBO_UV, VBO_NORMAL, EBO;
     size_t triscount;
 } typedef GLMeshSurface;
 

@@ -21,6 +21,7 @@ struct Surface
 
     vec3f *poss;
     vec2f *uvs;
+    vec3f *norms; // NULL if surface don't have normal vectors.
     size_t verticescount;
 
     tri *tris;

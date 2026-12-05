@@ -12,7 +12,7 @@ GLMesh *glmesh_frommesh(const Mesh *mesh)
 {
     GLMesh *ret = malloc(sizeof(GLMesh));
     if (!ret) return NULL;
-    
+
     ret->surfacescount = mesh->surfacescount;
     ret->surfaces = malloc(ret->surfacescount * sizeof(GLMeshSurface));
     if (!ret->surfaces) { free(ret); return NULL; }
@@ -40,6 +40,16 @@ GLMesh *glmesh_frommesh(const Mesh *mesh)
         glBufferData(GL_ARRAY_BUFFER, mesh->surfaces[i].verticescount * sizeof(vec2f), mesh->surfaces[i].uvs, GL_STATIC_DRAW);
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(vec2f), NULL);
         glEnableVertexAttribArray(1);
+
+        if (mesh->surfaces[i].norms)
+        {
+            glGenBuffers(1, &ret->surfaces[i].VBO_NORMAL);
+            glBindBuffer(GL_ARRAY_BUFFER, ret->surfaces[i].VBO_NORMAL);
+            glBufferData(GL_ARRAY_BUFFER, mesh->surfaces[i].verticescount * sizeof(vec3f), mesh->surfaces[i].norms, GL_STATIC_DRAW);
+            glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(vec3f), NULL);
+            glEnableVertexAttribArray(2);
+        }
+        else ret->surfaces[i].VBO_NORMAL = 0;
         
         glGenBuffers(1, &ret->surfaces[i].EBO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ret->surfaces[i].EBO);
