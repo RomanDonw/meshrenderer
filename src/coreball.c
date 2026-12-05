@@ -81,13 +81,25 @@ char coreball_init(void)
 
 void coreball_render(void)
 {
+    GLboolean oldusecullface;
+    GLenum oldcullfacemode;
+    glGetBooleanv(GL_CULL_FACE, &oldusecullface);
+    glGetIntegerv(GL_CULL_FACE_MODE, (GLint *)&oldcullfacemode);
     glUseProgram(prog);
+    // ===================
+
+    glCullFace(GL_FRONT);
+    glEnable(GL_CULL_FACE);
 
     for (size_t i = 0; i < glmesh->surfacescount; i++)
     {
         glBindVertexArray(glmesh->surfaces[i].VAO);
         glDrawElements(GL_TRIANGLES, glmesh->surfaces[i].triscount * 3, GL_UNSIGNED_INT, NULL);
     }
+
+    // ===================
+    oldusecullface ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE);
+    glCullFace(oldcullfacemode);
 }
 
 void coreball_quit(void)
@@ -99,7 +111,7 @@ void coreball_quit(void)
 void coreball_updateprojmat(const mat4f mat)
 {
     GLuint oldprog;
-    glGetIntegerv(GL_CURRENT_PROGRAM, &oldprog);
+    glGetIntegerv(GL_CURRENT_PROGRAM, (GLint *)&oldprog);
 
     glUseProgram(prog);
     glUniformMatrix4fv(u_proj, 1, GL_TRUE, mat);
@@ -110,7 +122,7 @@ void coreball_updateprojmat(const mat4f mat)
 void coreball_updateviewmat(const mat4f mat)
 {
     GLuint oldprog;
-    glGetIntegerv(GL_CURRENT_PROGRAM, &oldprog);
+    glGetIntegerv(GL_CURRENT_PROGRAM, (GLint *)&oldprog);
 
     glUseProgram(prog);
     glUniformMatrix4fv(u_view, 1, GL_TRUE, mat);
