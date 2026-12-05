@@ -46,6 +46,7 @@ static void onresize(GLFWwindow *window, int width, int height)
         mat4f projm;
         mat4f_perspective(projm, RAD(45), (float)winwidth / (float)winheight, 0.01, 1000);
         glUniformMatrix4fv(u_proj, 1, GL_TRUE, projm);
+        coreball_updateprojmat(projm);
     }
 
     if (!fbfixedwidth || !fbfixedheight)
@@ -589,6 +590,7 @@ int main(int argc, char *argv[])
 
             mat4f_lookat(mat, campos, right, up, front);
             glUniformMatrix4fv(u_view, 1, GL_TRUE, mat);
+            coreball_updateviewmat(mat);
         }
 
         // ==========================================================================================
@@ -686,6 +688,7 @@ int main(int argc, char *argv[])
         glfwPollEvents();
     }
 
+    coreball_quit();
     glmesh_free(glmesh);
 
     glfwTerminate();

@@ -7,7 +7,14 @@
 #ifndef COREBALL_H
 #define COREBALL_H
 
+#include "mat4.h"
+
 char coreball_init(void);
+
 void coreball_render(void);
+void coreball_quit(void);
+
+void coreball_updateprojmat(const mat4f mat);
+void coreball_updateviewmat(const mat4f mat);
 
 #endif
