@@ -14,8 +14,8 @@
 #define RAD(x) (((x) / 180.0) * PI)
 #define GLPRINTERROR() (printf("OpenGL error %u at %llu:%s in function %s\n", glGetError(), __LINE__, __FILE__, __func__))
 
-char shprog_addshader(GLuint program, GLenum type, const char *source, char ** restrict log);
-char shprog_link(GLuint program, char ** restrict log);
+char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log);
+char linkprogram(GLuint program, char ** restrict log);
 
 // returns 0 on success, non-zero otherwise.
 char loadGLtexture(GLuint *texture, const char *file, bool genmipmap);

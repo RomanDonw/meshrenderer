@@ -182,25 +182,35 @@ int main(int argc, char *argv[])
     if (gldebug) { glEnable(GL_DEBUG_OUTPUT); glDebugMessageCallback(onGLdebug, NULL); }
 
     char *log;
-    modelprog = glCreateProgram();
-    if (shprog_addshader(modelprog, GL_VERTEX_SHADER, modelshaders.vertex, &log))
+    GLuint vs, fs;
+    if (genshader(&vs, GL_VERTEX_SHADER, modelshaders.vertex, &log))
     {
         if (log) { printf("failed compiling vertex shader for model shader program:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
-    if (shprog_addshader(modelprog, GL_FRAGMENT_SHADER, modelshaders.fragment, &log))
+    if (genshader(&fs, GL_FRAGMENT_SHADER, modelshaders.fragment, &log))
     {
         if (log) { printf("failed compiling fragment shader for model shader program:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
-    if (shprog_link(modelprog, &log))
+
+    modelprog = glCreateProgram();
+    glAttachShader(modelprog, vs);
+    glAttachShader(modelprog, fs);
+    if (linkprogram(modelprog, &log))
     {
         if (log) { printf("failed linking model shader program:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
+    glDetachShader(modelprog, vs);
+    glDetachShader(modelprog, fs);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+
+    // ===========================
 
     glUseProgram(modelprog);
 
@@ -213,25 +223,34 @@ int main(int argc, char *argv[])
 
     // ==========================================================================================
 
-    GLuint ppe1prog = glCreateProgram();
-    if (shprog_addshader(ppe1prog, GL_VERTEX_SHADER, ppe1shaders.vertex, &log))
+    if (genshader(&vs, GL_VERTEX_SHADER, ppe1shaders.vertex, &log))
     {
         if (log) { printf("failed compiling vertex shader for shader program of post-processing stage 1:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
-    if (shprog_addshader(ppe1prog, GL_FRAGMENT_SHADER, ppe1shaders.fragment, &log))
+    if (genshader(&fs, GL_FRAGMENT_SHADER, ppe1shaders.fragment, &log))
     {
         if (log) { printf("failed compiling fragment shader for shader program of post-processing stage 1:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
-    if (shprog_link(ppe1prog, &log))
+
+    GLuint ppe1prog = glCreateProgram();
+    glAttachShader(ppe1prog, vs);
+    glAttachShader(ppe1prog, fs);
+    if (linkprogram(ppe1prog, &log))
     {
         if (log) { printf("failed linking shader program for post-processing stage 1:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
+    glDetachShader(ppe1prog, vs);
+    glDetachShader(ppe1prog, fs);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+
+    // ===========================
 
     glUseProgram(ppe1prog);
 
@@ -242,25 +261,34 @@ int main(int argc, char *argv[])
 
     // ==========================================================================================
 
-    GLuint ppe2prog = glCreateProgram();
-    if (shprog_addshader(ppe2prog, GL_VERTEX_SHADER, ppe2shaders.vertex, &log))
+    if (genshader(&vs, GL_VERTEX_SHADER, ppe2shaders.vertex, &log))
     {
         if (log) { printf("failed compiling vertex shader for shader program of post-processing stage 2:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
-    if (shprog_addshader(ppe2prog, GL_FRAGMENT_SHADER, ppe2shaders.fragment, &log))
+    if (genshader(&fs, GL_FRAGMENT_SHADER, ppe2shaders.fragment, &log))
     {
         if (log) { printf("failed compiling fragment shader for shader program of post-processing stage 2:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
-    if (shprog_link(ppe2prog, &log))
+
+    GLuint ppe2prog = glCreateProgram();
+    glAttachShader(ppe2prog, vs);
+    glAttachShader(ppe2prog, fs);
+    if (linkprogram(ppe2prog, &log))
     {
         if (log) { printf("failed linking shader program of post-processing stage 2:\n%s\n", log); free(log); }
         else puts(memallocfailstr);
         goto errorquit_glfw;
     }
+    glDetachShader(ppe2prog, vs);
+    glDetachShader(ppe2prog, fs);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+
+    // ===========================
 
     glUseProgram(ppe2prog);
 
@@ -275,25 +303,34 @@ int main(int argc, char *argv[])
     GLuint copyfbprog;
     if (fbfixedwidth && fbfixedheight)
     {
-        copyfbprog = glCreateProgram();
-        if (shprog_addshader(copyfbprog, GL_VERTEX_SHADER, copyfbshaders.vertex, &log))
+        if (genshader(&vs, GL_VERTEX_SHADER, copyfbshaders.vertex, &log))
         {
             if (log) { printf("failed compiling vertex shader for shader program of copy framebuffer:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
             goto errorquit_glfw;
         }
-        if (shprog_addshader(copyfbprog, GL_FRAGMENT_SHADER, copyfbshaders.fragment, &log))
+        if (genshader(&fs, GL_FRAGMENT_SHADER, copyfbshaders.fragment, &log))
         {
             if (log) { printf("failed compiling fragment shader for shader program of copy framebuffer:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
             goto errorquit_glfw;
         }
-        if (shprog_link(copyfbprog, &log))
+
+        copyfbprog = glCreateProgram();
+        glAttachShader(copyfbprog, vs);
+        glAttachShader(copyfbprog, fs);
+        if (linkprogram(copyfbprog, &log))
         {
             if (log) { printf("failed linking shader program of copy framebuffer:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
             goto errorquit_glfw;
         }
+        glDetachShader(copyfbprog, vs);
+        glDetachShader(copyfbprog, fs);
+        glDeleteShader(vs);
+        glDeleteShader(fs);
+
+        // ===========================
 
         glUseProgram(copyfbprog);
 
@@ -644,7 +681,7 @@ int main(int argc, char *argv[])
 
     glfwTerminate();
     return 0;
-    
+
     errorquit_glfw:
         glfwTerminate();
     return 1;

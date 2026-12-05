@@ -9,30 +9,32 @@
 #include <stdlib.h>
 #include <stb_image.h>
 
-char shprog_addshader(GLuint program, GLenum type, const char *source, char ** restrict log)
+char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log)
 {
-    GLuint shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, NULL);
-    glCompileShader(shader);
+    GLuint sh = glCreateShader(type);
+    glShaderSource(sh, 1, &source, NULL);
+    glCompileShader(sh);
 
     GLint status;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &status);
+    glGetShaderiv(sh, GL_COMPILE_STATUS, &status);
     if (!status)
     {
         GLint length;
-        glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
-        if (length <= 0) { *log = NULL; return 2; }
+        glGetShaderiv(sh, GL_INFO_LOG_LENGTH, &length);
+        if (length <= 0) { *log = NULL; glDeleteShader(sh); return 2; }
 
-        if (!(*log = malloc(length))) return 1;
-        glGetShaderInfoLog(shader, length, NULL, *log);
+        if (!(*log = malloc(length))) goto delshader;
+        glGetShaderInfoLog(sh, length, NULL, *log);
+        delshader:
+            glDeleteShader(sh);
         return 1;
     }
 
-    glAttachShader(program, shader);
+    *shader = sh;
     return 0;
 }
 
-char shprog_link(GLuint program, char ** restrict log)
+char linkprogram(GLuint program, char ** restrict log)
 {
     glLinkProgram(program);
     
