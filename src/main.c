@@ -119,7 +119,7 @@ int main(int argc, char *argv[])
                 case 258:
                     gldebug = true;
                     break;
-                
+
                 case 259:
                     if (sscanf(optarg, "%u", &MSAAsamples) < 1)
                     { puts("failed parsing option --MSAAsamples"); return 1; }
@@ -164,187 +164,196 @@ int main(int argc, char *argv[])
 
     // ==========================================================================================
 
-    uint64_t maxAAsamples, maxcolortextureAAsamples;
-    glGetInteger64v(GL_MAX_SAMPLES, &maxAAsamples);
-    printf("Max general anti-aliasing samples: %llu.\n", maxAAsamples);
-    glGetInteger64v(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxcolortextureAAsamples);
-    printf("Max color texture anti-aliasing samples: %llu.\n", maxcolortextureAAsamples);
+    {
+        uint64_t maxAAsamples, maxcolortextureAAsamples;
+        glGetInteger64v(GL_MAX_SAMPLES, &maxAAsamples);
+        printf("Max general anti-aliasing samples: %llu.\n", maxAAsamples);
+        glGetInteger64v(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxcolortextureAAsamples);
+        printf("Max color texture anti-aliasing samples: %llu.\n", maxcolortextureAAsamples);
 
-    if (MSAAsamples > maxAAsamples)
-    { puts("Specified more anti-aliasing samples than maximum supported."); goto errorquit_glfw; }
-    if (MSAAsamples > maxcolortextureAAsamples)
-    { puts("Specified more anti-aliasing samples than maximum supported by color texture."); goto errorquit_glfw; }
-    if (MSAAsamples) printf("MSAA samples used: %u.\n", MSAAsamples);
-    else puts("MSAA samples used: (filtration disabled).");
+        if (MSAAsamples > maxAAsamples)
+        { puts("Specified more anti-aliasing samples than maximum supported."); goto errorquit_glfw; }
+        if (MSAAsamples > maxcolortextureAAsamples)
+        { puts("Specified more anti-aliasing samples than maximum supported by color texture."); goto errorquit_glfw; }
+        if (MSAAsamples) printf("MSAA samples used: %u.\n", MSAAsamples);
+        else puts("MSAA samples used: (filtration disabled).");
+    }
 
     // ==========================================================================================
 
     if (gldebug) { glEnable(GL_DEBUG_OUTPUT); glDebugMessageCallback(onGLdebug, NULL); }
 
-    char *log;
-    GLuint vs, fs;
-    if (genshader(&vs, GL_VERTEX_SHADER, modelshaders.vertex, &log))
+    GLint u_view, u_ppe1_time, u_ppe2_time, u_ppe2_framerate, u_ppe2_frameindex;
+    GLuint ppe1prog, ppe2prog, copyfbprog;
     {
-        if (log) { printf("failed compiling vertex shader for model shader program:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
-    if (genshader(&fs, GL_FRAGMENT_SHADER, modelshaders.fragment, &log))
-    {
-        if (log) { printf("failed compiling fragment shader for model shader program:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
+        char *log;
+        GLuint vs, fs;
 
-    modelprog = glCreateProgram();
-    glAttachShader(modelprog, vs);
-    glAttachShader(modelprog, fs);
-    if (linkprogram(modelprog, &log))
-    {
-        if (log) { printf("failed linking model shader program:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
-    glDetachShader(modelprog, vs);
-    glDetachShader(modelprog, fs);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-
-    // ===========================
-
-    glUseProgram(modelprog);
-
-    u_proj = glGetUniformLocation(modelprog, "proj");
-    GLint u_view = glGetUniformLocation(modelprog, "view");
-
-    glUniform1ui(glGetUniformLocation(modelprog, "downscale"), downscale);
-    glUniform1ui(glGetUniformLocation(modelprog, "flipv"), flipv);
-    glUniform1i(glGetUniformLocation(modelprog, "albedo"), 0);
-
-    // ==========================================================================================
-
-    if (genshader(&vs, GL_VERTEX_SHADER, ppe1shaders.vertex, &log))
-    {
-        if (log) { printf("failed compiling vertex shader for shader program of post-processing stage 1:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
-    if (genshader(&fs, GL_FRAGMENT_SHADER, ppe1shaders.fragment, &log))
-    {
-        if (log) { printf("failed compiling fragment shader for shader program of post-processing stage 1:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
-
-    GLuint ppe1prog = glCreateProgram();
-    glAttachShader(ppe1prog, vs);
-    glAttachShader(ppe1prog, fs);
-    if (linkprogram(ppe1prog, &log))
-    {
-        if (log) { printf("failed linking shader program for post-processing stage 1:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
-    glDetachShader(ppe1prog, vs);
-    glDetachShader(ppe1prog, fs);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-
-    // ===========================
-
-    glUseProgram(ppe1prog);
-
-    GLint u_ppe1_time = glGetUniformLocation(ppe1prog, "time");
-
-    glUniform1i(glGetUniformLocation(ppe1prog, "screen"), 0);
-    glUniform1i(glGetUniformLocation(ppe1prog, "noise"), 1);
-
-    // ==========================================================================================
-
-    if (genshader(&vs, GL_VERTEX_SHADER, ppe2shaders.vertex, &log))
-    {
-        if (log) { printf("failed compiling vertex shader for shader program of post-processing stage 2:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
-    if (genshader(&fs, GL_FRAGMENT_SHADER, ppe2shaders.fragment, &log))
-    {
-        if (log) { printf("failed compiling fragment shader for shader program of post-processing stage 2:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
-
-    GLuint ppe2prog = glCreateProgram();
-    glAttachShader(ppe2prog, vs);
-    glAttachShader(ppe2prog, fs);
-    if (linkprogram(ppe2prog, &log))
-    {
-        if (log) { printf("failed linking shader program of post-processing stage 2:\n%s\n", log); free(log); }
-        else puts(memallocfailstr);
-        goto errorquit_glfw;
-    }
-    glDetachShader(ppe2prog, vs);
-    glDetachShader(ppe2prog, fs);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-
-    // ===========================
-
-    glUseProgram(ppe2prog);
-
-    GLint u_ppe2_time = glGetUniformLocation(ppe2prog, "time");
-    GLint u_ppe2_framerate = glGetUniformLocation(ppe2prog, "framerate");
-    GLint u_ppe2_frameindex = glGetUniformLocation(ppe2prog, "frameindex");
-
-    glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
-
-    // ==========================================================================================
-
-    GLuint copyfbprog;
-    if (fbfixedwidth && fbfixedheight)
-    {
-        if (genshader(&vs, GL_VERTEX_SHADER, copyfbshaders.vertex, &log))
+        if (genshader(&vs, GL_VERTEX_SHADER, modelshaders.vertex, &log))
         {
-            if (log) { printf("failed compiling vertex shader for shader program of copy framebuffer:\n%s\n", log); free(log); }
+            if (log) { printf("failed compiling vertex shader for model shader program:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
             goto errorquit_glfw;
         }
-        if (genshader(&fs, GL_FRAGMENT_SHADER, copyfbshaders.fragment, &log))
+        if (genshader(&fs, GL_FRAGMENT_SHADER, modelshaders.fragment, &log))
         {
-            if (log) { printf("failed compiling fragment shader for shader program of copy framebuffer:\n%s\n", log); free(log); }
+            if (log) { printf("failed compiling fragment shader for model shader program:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
             goto errorquit_glfw;
         }
 
-        copyfbprog = glCreateProgram();
-        glAttachShader(copyfbprog, vs);
-        glAttachShader(copyfbprog, fs);
-        if (linkprogram(copyfbprog, &log))
+        modelprog = glCreateProgram();
+        glAttachShader(modelprog, vs);
+        glAttachShader(modelprog, fs);
+        if (linkprogram(modelprog, &log))
         {
-            if (log) { printf("failed linking shader program of copy framebuffer:\n%s\n", log); free(log); }
+            if (log) { printf("failed linking model shader program:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
             goto errorquit_glfw;
         }
-        glDetachShader(copyfbprog, vs);
-        glDetachShader(copyfbprog, fs);
+        glDetachShader(modelprog, vs);
+        glDetachShader(modelprog, fs);
         glDeleteShader(vs);
         glDeleteShader(fs);
 
         // ===========================
 
-        glUseProgram(copyfbprog);
+        glUseProgram(modelprog);
 
-        glUniform1i(glGetUniformLocation(copyfbprog, "screen"), 0);
+        u_proj = glGetUniformLocation(modelprog, "proj");
+        u_view = glGetUniformLocation(modelprog, "view");
+
+        glUniform1ui(glGetUniformLocation(modelprog, "downscale"), downscale);
+        glUniform1ui(glGetUniformLocation(modelprog, "flipv"), flipv);
+        glUniform1i(glGetUniformLocation(modelprog, "albedo"), 0);
+
+        // ==========================================================================================
+
+        if (genshader(&vs, GL_VERTEX_SHADER, ppe1shaders.vertex, &log))
+        {
+            if (log) { printf("failed compiling vertex shader for shader program of post-processing stage 1:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+        if (genshader(&fs, GL_FRAGMENT_SHADER, ppe1shaders.fragment, &log))
+        {
+            if (log) { printf("failed compiling fragment shader for shader program of post-processing stage 1:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+
+        ppe1prog = glCreateProgram();
+        glAttachShader(ppe1prog, vs);
+        glAttachShader(ppe1prog, fs);
+        if (linkprogram(ppe1prog, &log))
+        {
+            if (log) { printf("failed linking shader program for post-processing stage 1:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+        glDetachShader(ppe1prog, vs);
+        glDetachShader(ppe1prog, fs);
+        glDeleteShader(vs);
+        glDeleteShader(fs);
+
+        // ===========================
+
+        glUseProgram(ppe1prog);
+
+        u_ppe1_time = glGetUniformLocation(ppe1prog, "time");
+
+        glUniform1i(glGetUniformLocation(ppe1prog, "screen"), 0);
+        glUniform1i(glGetUniformLocation(ppe1prog, "noise"), 1);
+
+        // ==========================================================================================
+
+        if (genshader(&vs, GL_VERTEX_SHADER, ppe2shaders.vertex, &log))
+        {
+            if (log) { printf("failed compiling vertex shader for shader program of post-processing stage 2:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+        if (genshader(&fs, GL_FRAGMENT_SHADER, ppe2shaders.fragment, &log))
+        {
+            if (log) { printf("failed compiling fragment shader for shader program of post-processing stage 2:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+
+        ppe2prog = glCreateProgram();
+        glAttachShader(ppe2prog, vs);
+        glAttachShader(ppe2prog, fs);
+        if (linkprogram(ppe2prog, &log))
+        {
+            if (log) { printf("failed linking shader program of post-processing stage 2:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+        glDetachShader(ppe2prog, vs);
+        glDetachShader(ppe2prog, fs);
+        glDeleteShader(vs);
+        glDeleteShader(fs);
+
+        // ===========================
+
+        glUseProgram(ppe2prog);
+
+        u_ppe2_time = glGetUniformLocation(ppe2prog, "time");
+        u_ppe2_framerate = glGetUniformLocation(ppe2prog, "framerate");
+        u_ppe2_frameindex = glGetUniformLocation(ppe2prog, "frameindex");
+
+        glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
+
+        // ==========================================================================================
+
+        if (fbfixedwidth && fbfixedheight)
+        {
+            if (genshader(&vs, GL_VERTEX_SHADER, copyfbshaders.vertex, &log))
+            {
+                if (log) { printf("failed compiling vertex shader for shader program of copy framebuffer:\n%s\n", log); free(log); }
+                else puts(memallocfailstr);
+                goto errorquit_glfw;
+            }
+            if (genshader(&fs, GL_FRAGMENT_SHADER, copyfbshaders.fragment, &log))
+            {
+                if (log) { printf("failed compiling fragment shader for shader program of copy framebuffer:\n%s\n", log); free(log); }
+                else puts(memallocfailstr);
+                goto errorquit_glfw;
+            }
+
+            copyfbprog = glCreateProgram();
+            glAttachShader(copyfbprog, vs);
+            glAttachShader(copyfbprog, fs);
+            if (linkprogram(copyfbprog, &log))
+            {
+                if (log) { printf("failed linking shader program of copy framebuffer:\n%s\n", log); free(log); }
+                else puts(memallocfailstr);
+                goto errorquit_glfw;
+            }
+            glDetachShader(copyfbprog, vs);
+            glDetachShader(copyfbprog, fs);
+            glDeleteShader(vs);
+            glDeleteShader(fs);
+
+            // ===========================
+
+            glUseProgram(copyfbprog);
+
+            glUniform1i(glGetUniformLocation(copyfbprog, "screen"), 0);
+        }
     }
 
     // ==========================================================================================
 
-    Mesh *mesh = loadmesh(meshpath);
-    if (!mesh) { puts("error loading mesh"); goto errorquit_glfw; }
+    GLMesh *glmesh;
+    {
+        Mesh *mesh = loadmesh(meshpath);
+        if (!mesh) { puts("error loading mesh"); goto errorquit_glfw; }
 
-    GLMesh *glmesh = glmesh_frommesh(mesh);
-    freemesh(mesh);
-    if (!glmesh) { puts("error creating (translating) OpenGL mesh from generic mesh"); goto errorquit_glfw; }
+        glmesh = glmesh_frommesh(mesh);
+        freemesh(mesh);
+        if (!glmesh) { puts("error creating (translating) OpenGL mesh from generic mesh"); goto errorquit_glfw; }
+    }
 
     // ==========================================================================================
 
@@ -367,7 +376,7 @@ int main(int argc, char *argv[])
             {
                 *(texpath + texspathlen + j) = /*tolower*/(*(glmesh->surfaces[i].name + j));
             }
-            
+
             memcpy(texpath + texspathlen + namesize, ".png", 4);
             *(texpath + texspathlen + namesize + 4) = 0;
 
@@ -425,8 +434,8 @@ int main(int argc, char *argv[])
     {
         glGenVertexArrays(1, &ndcquad.VAO);
         glBindVertexArray(ndcquad.VAO);
-        
-        static const float verts[] =
+
+        static const float vertices[] =
         {
             -1, -1,
             -1, 1,
@@ -435,18 +444,18 @@ int main(int argc, char *argv[])
         };
         glGenBuffers(1, &ndcquad.VBO);
         glBindBuffer(GL_ARRAY_BUFFER, ndcquad.VBO);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
         glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), NULL);
         glEnableVertexAttribArray(0);
 
-        static const unsigned int inds[] =
+        static const unsigned int indices[] =
         {
             3, 1, 0,
             0, 2, 3
         };
         glGenBuffers(1, &ndcquad.EBO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ndcquad.EBO);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(inds), inds, GL_STATIC_DRAW);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
         glBindVertexArray(0);
     }
