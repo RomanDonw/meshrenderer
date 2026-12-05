@@ -137,6 +137,7 @@ static const shadersourcepair coreshaders =
 
     "layout (location = 0) in vec3 pos;\n"
     "layout (location = 1) in vec2 uv;\n"
+    "layout (location = 2) in vec3 norm;\n"
 
     "uniform mat4 proj;\n"
     "uniform mat4 view;\n"
