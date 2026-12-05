@@ -16,7 +16,7 @@ GLMesh *glmesh_frommesh(const Mesh *mesh)
     ret->surfacescount = mesh->surfacescount;
     ret->surfaces = malloc(ret->surfacescount * sizeof(GLMeshSurface));
     if (!ret->surfaces) { free(ret); return NULL; }
-    
+
     for (size_t i = 0; i < ret->surfacescount; i++)
     {
         ret->surfaces[i].name = malloc(mesh->surfaces[i].namesize);
@@ -76,6 +76,7 @@ void glmesh_free(GLMesh *mesh)
         free(mesh->surfaces[i].name);
 
         glDeleteBuffers(1, &mesh->surfaces[i].EBO);
+        if (mesh->surfaces[i].VBO_NORMAL) glDeleteBuffers(1, &mesh->surfaces[i].VBO_NORMAL);
         glDeleteBuffers(1, &mesh->surfaces[i].VBO_UV);
         glDeleteBuffers(1, &mesh->surfaces[i].VBO_VERTEX);
         glDeleteVertexArrays(1, &mesh->surfaces[i].VAO);

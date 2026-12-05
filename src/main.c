@@ -682,7 +682,7 @@ int main(int argc, char *argv[])
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, NULL);
 
         // ==========================================================================================
-        
+
         skipPPE:
         glfwSwapBuffers(w);
         glfwPollEvents();

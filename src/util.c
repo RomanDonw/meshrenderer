@@ -37,7 +37,7 @@ char genshader(GLuint * restrict shader, GLenum type, const char *source, char *
 char linkprogram(GLuint program, char ** restrict log)
 {
     glLinkProgram(program);
-    
+
     GLint status;
     glGetProgramiv(program, GL_LINK_STATUS, &status);
     if (!status)

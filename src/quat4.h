@@ -92,7 +92,7 @@ static inline void quat4f_mulv(float * restrict outvec3, const float * restrict 
     vec3f_cross(outvec3, quat + 1, t);
     vec3f_muls2(t, *quat);
     vec3f_add2(outvec3, t);
-    
+
     vec3f_add2(outvec3, invec3);
 }
 

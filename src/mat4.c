@@ -110,7 +110,7 @@ void mat4f_lookat(float * restrict mat, const float * restrict pos3, const float
 void mat4f_perspective(mat4f mat, float halfFOVy, float aspectratio, float near, float far)
 {
     mat4f_zero(mat);
-    
+
     float tanfov = tanf(halfFOVy);
     float delta = far - near;
     mat[0] = 1 / (aspectratio * tanfov);
