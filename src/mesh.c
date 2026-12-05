@@ -30,8 +30,10 @@ Mesh *loadmesh(const char *file)
 
     Mesh *ret = malloc(sizeof(Mesh));
     if (!ret) goto errorquit_afteropenfile;
-    memset(ret, 0, sizeof(Mesh));
-    
+    ret->surfacescount = 0;
+
+    if (!(ret->surfaces = malloc(((size_t)surfcountminusone + 1) * sizeof(Surface)))) goto errorquit_afterallocmesh;
+
     for (; ret->surfacescount < (size_t)surfcountminusone + 1; ret->surfacescount++)
     {
         uint8_t namesize;
@@ -69,17 +71,11 @@ Mesh *loadmesh(const char *file)
             if (fread(&triscountminusone, sizeof(triscountminusone), 1, f) < 1) goto errorquit_afterallocuvs;
             triscount = (size_t)triscountminusone + 1;
         }
-        
+
         tri *tris = malloc(triscount * sizeof(tri));
         if (!tris) goto errorquit_afterallocuvs;
 
         for (size_t i = 0; i < triscount; i++) if (fread(tris + i, sizeof(tri), 1, f) < 1) goto errorquit_afteralloctris;
-
-        {
-            void *newptr = realloc(ret->surfaces, (ret->surfacescount + 1) * sizeof(Surface));
-            if (!newptr) goto errorquit_afteralloctris;
-            ret->surfaces = newptr;
-        }
 
         // ================================
 
@@ -125,7 +121,7 @@ void freemesh(Mesh *mesh)
         free(mesh->surfaces[i].uvs);
         free(mesh->surfaces[i].tris);
     }
-    
+
     free(mesh->surfaces);
     free(mesh);
 }
