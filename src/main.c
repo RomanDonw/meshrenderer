@@ -349,14 +349,14 @@ int main(int argc, char *argv[])
     // ==========================================================================================
 
     GLuint *texs = malloc(glmesh->surfacescount * sizeof(GLuint));
-    if (!texs) { puts(memallocfailstr); glmesh_free(glmesh); goto errorquit_glfw; }
+    if (!texs) { puts(memallocfailstr); goto errorquit_glmesh; }
     memset(texs, 0, glmesh->surfacescount * sizeof(GLuint));
 
     {
         size_t texspathlen = strlen(texspath);
         size_t texpathsize = texspathlen + 256 + 4;
         char *texpath = malloc(texpathsize);
-        if (!texpath) { puts(memallocfailstr); glmesh_free(glmesh); goto errorquit_glfw; }
+        if (!texpath) { puts(memallocfailstr); goto errorquit_glmesh; }
 
         memcpy(texpath, texspath, texspathlen);
 
@@ -384,8 +384,7 @@ int main(int argc, char *argv[])
     {
         puts("failed loading texture res/C3A2A_TRANS1.png");
         free(texs);
-        glmesh_free(glmesh);
-        goto errorquit_glfw;
+        goto errorquit_glmesh;
     }
 
     // ==========================================================================================
@@ -455,7 +454,7 @@ int main(int argc, char *argv[])
     // ==========================================================================================
 
     float *noisetexdata = malloc(noisetexwidth * noisetexheight * sizeof(float));
-    if (!noisetexdata) { puts(memallocfailstr); goto errorquit_glfw; }
+    if (!noisetexdata) { puts(memallocfailstr); goto errorquit_glmesh; }
 
     GLuint noisetex;
     glGenTextures(1, &noisetex);
@@ -682,6 +681,8 @@ int main(int argc, char *argv[])
     glfwTerminate();
     return 0;
 
+    errorquit_glmesh:
+        glmesh_free(glmesh);
     errorquit_glfw:
         glfwTerminate();
     return 1;
