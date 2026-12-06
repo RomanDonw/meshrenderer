@@ -231,12 +231,12 @@ static const shadersourcepair coreshaders =
     "uniform vec3 campos;\n"
     "uniform float time;\n"
 
-    "float calclents(vec3 rayorigin, vec3 raydelta, vec3 scenter, float sradius, out float alpha)\n"
+    "float calclents(vec3 rayorigin, vec3 raydelta, vec3 scenter, float sradiussq, out float alpha)\n"
     "{\n"
         "vec3 tovec = rayorigin - scenter;\n"
         "float t_a = dot(raydelta, raydelta);\n"
         "float t_b = 2 * dot(tovec, raydelta);\n"
-        "float t_c = dot(tovec, tovec) - sradius * sradius;\n"
+        "float t_c = dot(tovec, tovec) - sradiussq;\n"
         "float discrim = t_b * t_b - 4 * t_a * t_c;\n"
 
         "if (discrim < 0)\n"
@@ -261,6 +261,7 @@ static const shadersourcepair coreshaders =
         "const float resultblend = 0;\n"
         "const float corecoloroffset = 1;\n"
         "const vec2 flowscrollrate = vec2(0.475, 0.133);\n"
+        "const float radiusfactor = 1.05;\n"
 
         /*
         "mat3 tbn;\n"
@@ -278,23 +279,11 @@ static const shadersourcepair coreshaders =
         "}\n"
         */
 
-        //"vec3 fromsphere = wpos - scenter;\n"
-        //"vec3 nfromsphere = normalize(fromsphere);\n"
-        "float trad = 1.05 * sqrt(dot(wpos - scenter, wpos - scenter));\n"
-
-        // =======================
-
-        //"vec3 tosphere = wpos - scenter;\n"
         "float alpha;\n"
-        "float lents = calclents(campos, normalize(wpos - campos), scenter, trad, alpha);\n"
+        "float lents = calclents(campos, normalize(wpos - campos), scenter, \n"
+            "(radiusfactor * radiusfactor) * dot(wpos - scenter, wpos - scenter), alpha);\n"
         "float nlents = lents / sdiameter;\n"
 
-        // =======================
-
-        //"vec3 ntosphere = normalize(tosphere);\n"
-        //"vec3 t_normabs = abs(ntosphere);\n"
-        //"t_normabs /= (t_normabs.x + t_normabs.y + t_normabs.z);\n"
-        //"vec3 t_norm = vec3(0.5) * (ntosphere + vec3(1));\n"
         "vec3 t_wnorm = normalize(wpos - scenter);\n"
         "vec3 t_abswnorm = abs(t_wnorm);\n"
         "t_wnorm = vec3(0.5) * (t_wnorm + vec3(1));\n"
@@ -306,8 +295,7 @@ static const shadersourcepair coreshaders =
         "vec4 rawtexnorm = texture(texnormal, flowuv);\n"
         "vec3 tgnorm = rawtexnorm.xyz * vec3(2) - vec3(1);\n"
 
-        "float invw = 1 / refractxyw.z;\n"
-        "vec2 refractuv_nw = refractxyw.xy * vec2(invw);\n"
+        "vec2 refractuv_nw = refractxyw.xy * vec2(1 / refractxyw.z);\n"
         "vec2 refractuv = tgnorm.xy * vec2(rawtexnorm.a * refractscale * nlents);\n"
         "vec2 t_offset = refractuv;\n"
         "refractuv += refractuv_nw;\n"
