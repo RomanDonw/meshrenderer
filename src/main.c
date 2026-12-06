@@ -375,7 +375,7 @@ int main(int argc, char *argv[])
         size_t texspathlen = strlen(texspath);
         size_t texpathsize = texspathlen + 256 + 4;
         char *texpath = malloc(texpathsize);
-        if (!texpath) { puts(memallocfailstr); goto errorquit_glmesh; }
+        if (!texpath) { puts(memallocfailstr); goto errorquit_maptextures; }
 
         memcpy(texpath, texspath, texspathlen);
 
@@ -400,11 +400,10 @@ int main(int argc, char *argv[])
     if (loadGLtexture(&tex, "res/C3A2A_TRANS1.png", usemipmaps))
     {
         puts("failed loading texture res/C3A2A_TRANS1.png");
-        free(texs);
-        goto errorquit_glmesh;
+        goto errorquit_maptextures;
     }
 
-    if (coreball_init((float []){0, 10, 0}, 1)) goto errorquit_glmesh;
+    if (coreball_init((float []){0, 10, 0}, 1)) goto errorquit_maptextures;
 
     // ==========================================================================================
 
@@ -473,7 +472,7 @@ int main(int argc, char *argv[])
     // ==========================================================================================
 
     float *noisetexdata = malloc(noisetexwidth * noisetexheight * sizeof(float));
-    if (!noisetexdata) { puts(memallocfailstr); goto errorquit_glmesh; }
+    if (!noisetexdata) { puts(memallocfailstr); goto errorquit_initcoreball; }
 
     GLuint noisetex;
     glGenTextures(1, &noisetex);
@@ -711,12 +710,19 @@ int main(int argc, char *argv[])
         glfwPollEvents();
     }
 
+    free(noisetexdata);
     coreball_quit();
+    free(texs);
     glmesh_free(glmesh);
-
     glfwTerminate();
     return 0;
 
+    errorquit_afterallocnoisetexdata: // old naming, yeah.
+        free(noisetexdata);
+    errorquit_initcoreball:
+        coreball_quit();
+    errorquit_maptextures:
+        free(texs);
     errorquit_glmesh:
         glmesh_free(glmesh);
     errorquit_glfw:
