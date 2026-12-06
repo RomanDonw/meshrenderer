@@ -478,12 +478,8 @@ int main(int argc, char *argv[])
 
     fb_init(fbs, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, true, MSAAsamples);
     printf("Framebuffer 0 complete status: %s.\n", fb_checkcomplete(fbs) ? "yes" : "no");
-    if (MSAAsamples)
-    {
-        fb_init(fbs + 1, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, false, 0);
-        printf("Framebuffer 1 complete status: %s.\n", fb_checkcomplete(fbs + 1) ? "yes" : "no");
-    }
-    else puts("Framebuffer 1 complete status: (disabled).");
+    fb_init(fbs + 1, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, false, 0);
+    printf("Framebuffer 1 complete status: %s.\n", fb_checkcomplete(fbs + 1) ? "yes" : "no");
     fb_init(fbs + 2, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, false, 0);
     printf("Framebuffer 2 complete status: %s.\n", fb_checkcomplete(fbs + 2) ? "yes" : "no");
 
@@ -529,8 +525,8 @@ int main(int argc, char *argv[])
 
         glUseProgram(modelprog);
 
+        static vec3f campos = {0, 0, 0};
         {
-            static vec3f campos = {0, 0, 0};
             static vec2f camrot = {0, 0};
 
             {
@@ -610,7 +606,13 @@ int main(int argc, char *argv[])
             glDrawElements(GL_TRIANGLES, glmesh->surfaces[i].triscount * 3, GL_UNSIGNED_INT, NULL);
         }
 
-        coreball_render();
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbs[1].fb);
+        glBlitFramebuffer(0, 0, fbfixedwidth ? fbfixedwidth : winwidth, fbfixedheight ? fbfixedheight : winheight,
+            0, 0, fbfixedwidth ? fbfixedwidth : winwidth, fbfixedheight ? fbfixedheight : winheight,
+            GL_COLOR_BUFFER_BIT, GL_NEAREST);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, fbs[0].fb);
+        coreball_render(fbs[1].texcolor, campos, currentframetime);
 
         // ==========================================================================================
 

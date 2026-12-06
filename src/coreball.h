@@ -7,11 +7,13 @@
 #ifndef COREBALL_H
 #define COREBALL_H
 
+#include <glad.h>
 #include "mat4.h"
+#include "vec3.h"
 
 char coreball_init(void);
 
-void coreball_render(void);
+void coreball_render(GLuint fbtexture, const vec3f campos, float time);
 void coreball_quit(void);
 
 void coreball_updateprojmat(const mat4f mat);
