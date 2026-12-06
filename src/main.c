@@ -526,6 +526,7 @@ int main(int argc, char *argv[])
         glUseProgram(modelprog);
 
         static vec3f campos = {0, 0, 0};
+        mat4f view;
         {
             static vec2f camrot = {0, 0};
 
@@ -547,18 +548,17 @@ int main(int argc, char *argv[])
                 else if (camrot[0] < -RAD(80)) camrot[0] = -RAD(80);
             }
 
-            mat4f mat;
             {
-                mat4f_rotatey(mat, camrot[1]);
+                mat4f_rotatey(view, camrot[1]);
                 mat4f t;
                 mat4f_rotatex(t, camrot[0]);
-                mat4f_mulm2(mat, t);
+                mat4f_mulm2(view, t);
             }
 
             vec4f front = {0, 0, -1, 0}, right = {1, 0, 0, 0}, up = {0, 1, 0, 0};
-            mat4f_mulv2(front, mat);
-            mat4f_mulv2(right, mat);
-            mat4f_mulv2(up, mat);
+            mat4f_mulv2(front, view);
+            mat4f_mulv2(right, view);
+            mat4f_mulv2(up, view);
 
             vec3f_norm2(front);
             vec3f_norm2(right);
@@ -584,9 +584,8 @@ int main(int argc, char *argv[])
                 if (glfwGetKey(w, GLFW_KEY_SPACE) == GLFW_PRESS) { vec3f_muls(vec3, worldup, factor); vec3f_add2(campos, vec3); }
             }
 
-            mat4f_lookat(mat, campos, right, up, front);
-            glUniformMatrix4fv(u_view, 1, GL_TRUE, mat);
-            coreball_updateviewmat(mat);
+            mat4f_lookat(view, campos, right, up, front);
+            glUniformMatrix4fv(u_view, 1, GL_TRUE, view);
         }
 
         // ==========================================================================================
@@ -612,7 +611,7 @@ int main(int argc, char *argv[])
             GL_COLOR_BUFFER_BIT, GL_NEAREST);
 
         glBindFramebuffer(GL_FRAMEBUFFER, fbs[0].fb);
-        coreball_render(fbs[1].texcolor, campos, currentframetime);
+        coreball_render(fbs[1].texcolor, campos, currentframetime, view);
 
         // ==========================================================================================
 

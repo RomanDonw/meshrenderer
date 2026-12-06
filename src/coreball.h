@@ -13,10 +13,9 @@
 
 char coreball_init(void);
 
-void coreball_render(GLuint fbtexture, const vec3f campos, float time);
+void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat4f view);
 void coreball_quit(void);
 
 void coreball_updateprojmat(const mat4f mat);
-void coreball_updateviewmat(const mat4f mat);
 
 #endif

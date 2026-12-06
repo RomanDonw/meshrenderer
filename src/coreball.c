@@ -105,7 +105,7 @@ char coreball_init(void)
     return 1;
 }
 
-void coreball_render(GLuint fbtexture, const vec3f campos, float time)
+void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat4f view)
 {
     GLboolean oldusecullface;
     GLenum oldcullfacemode;
@@ -114,6 +114,7 @@ void coreball_render(GLuint fbtexture, const vec3f campos, float time)
     glUseProgram(prog);
     // ===================
 
+    glUniformMatrix4fv(u_view, 1, GL_TRUE, view);
     glUniform3fv(u_campos, 1, campos);
     glUniform1f(u_time, time);
     glUniform2f(u_flowoffset, time * 0.475, time * 0.133);
@@ -157,17 +158,6 @@ void coreball_updateprojmat(const mat4f mat)
 
     glUseProgram(prog);
     glUniformMatrix4fv(u_proj, 1, GL_TRUE, mat);
-
-    glUseProgram(oldprog);
-}
-
-void coreball_updateviewmat(const mat4f mat)
-{
-    GLuint oldprog;
-    glGetIntegerv(GL_CURRENT_PROGRAM, (GLint *)&oldprog);
-
-    glUseProgram(prog);
-    glUniformMatrix4fv(u_view, 1, GL_TRUE, mat);
 
     glUseProgram(oldprog);
 }
