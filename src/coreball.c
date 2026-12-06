@@ -9,6 +9,7 @@
 #include <glad.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 
 #include "mat4.h"
 #include "mesh.h"
@@ -21,7 +22,7 @@ static const shadersourcepair coreshaders;
 
 static GLuint prog;
 static GLMesh *glmesh;
-static GLint u_proj, u_view, u_campos, u_time, u_flowoffset, u_scenter, u_sscale;
+static GLint u_proj, u_view, u_campos, u_time, u_flowoffset, u_scenter, u_sscale, u_colortexvoffset;
 static float sscale;
 static struct
 {
@@ -87,6 +88,7 @@ char coreball_init(const vec3f pos, float scale)
     u_flowoffset = glGetUniformLocation(prog, "flowoffset");
     u_scenter = glGetUniformLocation(prog, "scenter");
     u_sscale = glGetUniformLocation(prog, "sscale");
+    u_colortexvoffset = glGetUniformLocation(prog, "colortexvoffset");
 
     glUniform3fv(u_scenter, 1, pos);
     glUniform1f(u_sscale, scale);
@@ -127,6 +129,7 @@ void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat
     glUniform3fv(u_campos, 1, campos);
     glUniform1f(u_time, time);
     glUniform2f(u_flowoffset, time * 0.475, time * 0.133);
+    glUniform1f(u_colortexvoffset, (sinf((PI / 2) * time) + 1) * 0.5);
 
     glCullFace(GL_FRONT);
     glEnable(GL_CULL_FACE);
@@ -245,6 +248,7 @@ static const shadersourcepair coreshaders =
     "uniform vec3 campos;\n"
     "uniform float time;\n"
     "uniform vec2 flowoffset;\n"
+    "uniform float colortexvoffset;\n"
 
     "float calclents(vec3 rayorigin, vec3 raydelta, vec3 scenter, float sradiussq, out float alpha)\n"
     "{\n"
@@ -271,7 +275,6 @@ static const shadersourcepair coreshaders =
         "const vec3 refractcolor = vec3(0.7, 0.7, 0.6);\n"
         "const float refractscale = 0.15;\n"
         "const float resultblend = 0;\n"
-        "const float corecoloroffset = 1;\n"
         "const float radiusfactor = 1.05;\n"
 
         "float sdiameter = 8.1915 * sscale;\n"
@@ -317,7 +320,7 @@ static const shadersourcepair coreshaders =
         "vec3 rcolor = texture(texscreen, refractuv).rgb * refractcolor;\n"
         "vec3 rcolor_nw = texture(texscreen, refractuv_nw).rgb;\n"
 
-        "vec4 corecolor = texture(texcolor, t_offset + vec2(nlents, corecoloroffset));\n"
+        "vec4 corecolor = texture(texcolor, t_offset + vec2(nlents, colortexvoffset));\n"
         "FragmentColor = vec4(mix(mix(rcolor, rcolor_nw, resultblend), corecolor.rgb, corecolor.a), alpha);\n"
     "}"
 };
