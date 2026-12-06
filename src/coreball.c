@@ -21,7 +21,7 @@ static const shadersourcepair coreshaders;
 
 static GLuint prog;
 static GLMesh *glmesh;
-static GLint u_proj, u_view, u_campos, u_time;
+static GLint u_proj, u_view, u_campos, u_time, u_flowoffset;
 static struct
 {
     GLuint color, flow, normal;
@@ -83,6 +83,7 @@ char coreball_init(void)
     u_view = glGetUniformLocation(prog, "view");
     u_campos = glGetUniformLocation(prog, "campos");
     u_time = glGetUniformLocation(prog, "time");
+    u_flowoffset = glGetUniformLocation(prog, "flowoffset");
 
     glUniform1i(glGetUniformLocation(prog, "texcolor"), 0);
     glUniform1i(glGetUniformLocation(prog, "texflow"), 1);
@@ -115,6 +116,7 @@ void coreball_render(GLuint fbtexture, const vec3f campos, float time)
 
     glUniform3fv(u_campos, 1, campos);
     glUniform1f(u_time, time);
+    glUniform2f(u_flowoffset, time * 0.475, time * 0.133);
 
     glCullFace(GL_FRONT);
     glEnable(GL_CULL_FACE);
@@ -230,6 +232,7 @@ static const shadersourcepair coreshaders =
 
     "uniform vec3 campos;\n"
     "uniform float time;\n"
+    "uniform vec2 flowoffset;\n"
 
     "float calclents(vec3 rayorigin, vec3 raydelta, vec3 scenter, float sradiussq, out float alpha)\n"
     "{\n"
@@ -260,7 +263,6 @@ static const shadersourcepair coreshaders =
         "const float refractscale = 0.15;\n"
         "const float resultblend = 0;\n"
         "const float corecoloroffset = 1;\n"
-        "const vec2 flowscrollrate = vec2(0.475, 0.133);\n"
         "const float radiusfactor = 1.05;\n"
 
         /*
@@ -290,7 +292,7 @@ static const shadersourcepair coreshaders =
 
         "vec2 flowuv = t_abswnorm.z * texture(texflow, t_wnorm.xy).xy +\n"
             "t_abswnorm.y * texture(texflow, t_wnorm.xz).xy +\n"
-            "t_abswnorm.x * texture(texflow, t_wnorm.yz).xy + flowscrollrate * vec2(time);\n"
+            "t_abswnorm.x * texture(texflow, t_wnorm.yz).xy + flowoffset;\n"
 
         "vec4 rawtexnorm = texture(texnormal, flowuv);\n"
         "vec3 tgnorm = rawtexnorm.xyz * vec3(2) - vec3(1);\n"
