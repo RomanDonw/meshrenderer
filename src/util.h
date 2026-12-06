@@ -9,16 +9,17 @@
 
 #include <stdbool.h>
 #include <glad.h>
+#include <al.h>
 
 #define PI 3.14159265358979323846
 #define RAD(x) (((x) / 180.0) * PI)
 #define GLPRINTERROR() (printf("OpenGL error %u at %llu:%s in function %s\n", glGetError(), __LINE__, __FILE__, __func__))
 
+// returns 0 on success, non-zero otherwise.
 char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log);
 char linkprogram(GLuint program, char ** restrict log);
-
-// returns 0 on success, non-zero otherwise.
 char loadGLtexture(GLuint *texture, const char *file, bool genmipmap);
+char loadsound(ALuint * restrict buffer, const char *path); // can load only mono for now!
 
 struct Framebuffer
 {

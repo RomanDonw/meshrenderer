@@ -21,7 +21,8 @@ unset(SOURCES)
 
 find_package(glfw3 3.3 REQUIRED)
 find_package(OpenAL REQUIRED)
-target_link_libraries(${PROJECT_NAME} PRIVATE glfw glad stb_image OpenAL::OpenAL)
+find_package(SndFile REQUIRED)
+target_link_libraries(${PROJECT_NAME} PRIVATE glfw glad stb_image OpenAL::OpenAL SndFile::sndfile)
 
 if(UNIX)
     target_link_libraries(${PROJECT_NAME} PRIVATE m)

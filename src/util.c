@@ -8,6 +8,7 @@
 
 #include <stdlib.h>
 #include <stb_image.h>
+#include <sndfile.h>
 
 char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log)
 {
@@ -79,6 +80,36 @@ char loadGLtexture(GLuint *texture, const char *file, bool genmipmap)
 
     glBindTexture(GL_TEXTURE_2D, 0);
     return 0;
+}
+
+char loadsound(ALuint * restrict buffer, const char *path)
+{
+    SF_INFO info;
+    SNDFILE *f = sf_open(path, SFM_READ, &info);
+    if (!f) return 1;
+    if (info.channels != 1) goto errorquit_openfile;
+
+    const size_t size = info.frames * info.channels * sizeof(short);
+    short *data = malloc(size);
+    if (!data) goto errorquit_openfile;
+
+    sf_readf_short(f, data, info.frames);
+
+    ALuint ret;
+    alGenBuffers(1, &ret);
+    alBufferData(ret, AL_FORMAT_MONO16, data, size, info.samplerate);
+    
+    free(data);
+    sf_close(f);
+
+    *buffer = ret;
+    return 0;
+
+    errorquit_allocmem:
+        free(data);
+    errorquit_openfile:
+        sf_close(f);
+    return 1;
 }
 
 void fb_init(Framebuffer * restrict fb, unsigned int width, unsigned int height, bool depthrendbuff, unsigned int MSAAsamples)
