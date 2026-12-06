@@ -21,13 +21,14 @@ static const shadersourcepair coreshaders;
 
 static GLuint prog;
 static GLMesh *glmesh;
-static GLint u_proj, u_view, u_campos, u_time, u_flowoffset;
+static GLint u_proj, u_view, u_campos, u_time, u_flowoffset, u_scenter, u_sscale;
+static float sscale;
 static struct
 {
     GLuint color, flow, normal;
 } textures;
 
-char coreball_init(void)
+char coreball_init(const vec3f pos, float scale)
 {
     Mesh *mesh = loadmesh("res/coreball.mesh");
     if (!mesh) { puts("failed loading mesh res/coreball.mesh"); return 1; }
@@ -84,6 +85,12 @@ char coreball_init(void)
     u_campos = glGetUniformLocation(prog, "campos");
     u_time = glGetUniformLocation(prog, "time");
     u_flowoffset = glGetUniformLocation(prog, "flowoffset");
+    u_scenter = glGetUniformLocation(prog, "scenter");
+    u_sscale = glGetUniformLocation(prog, "sscale");
+
+    glUniform3fv(u_scenter, 1, pos);
+    glUniform1f(u_sscale, scale);
+    sscale = scale;
 
     glUniform1i(glGetUniformLocation(prog, "texcolor"), 0);
     glUniform1i(glGetUniformLocation(prog, "texflow"), 1);
@@ -107,6 +114,8 @@ char coreball_init(void)
 
 void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat4f view)
 {
+    if (sscale <= 0) return;
+
     GLboolean oldusecullface;
     GLenum oldcullfacemode;
     glGetBooleanv(GL_CULL_FACE, &oldusecullface);
@@ -153,13 +162,22 @@ void coreball_quit(void)
 
 void coreball_updateprojmat(const mat4f mat)
 {
-    GLuint oldprog;
-    glGetIntegerv(GL_CURRENT_PROGRAM, (GLint *)&oldprog);
-
     glUseProgram(prog);
     glUniformMatrix4fv(u_proj, 1, GL_TRUE, mat);
+}
 
-    glUseProgram(oldprog);
+void coreball_setcenter(const vec3f pos)
+{
+    glUseProgram(prog);
+    glUniform3fv(u_scenter, 1, pos);
+}
+
+void coreball_setscale(float scale)
+{
+    glUseProgram(prog);
+    if (scale < 0) scale = 0;
+    glUniform1f(u_sscale, scale);
+    sscale = scale;
 }
 
 static const shadersourcepair coreshaders =
@@ -174,6 +192,8 @@ static const shadersourcepair coreshaders =
     "uniform mat4 proj;\n"
     "uniform mat4 view;\n"
     "uniform vec3 campos;\n"
+    "uniform vec3 scenter;\n"
+    "uniform float sscale;\n"
 
     "out vec2 uv;\n"
     "out vec3 norm;\n"
@@ -187,7 +207,7 @@ static const shadersourcepair coreshaders =
 
     "void main(void)\n"
     "{\n"
-        "wpos = lpos + vec3(0, 10, 0);\n"
+        "wpos = lpos * vec3(sscale) + scenter;\n"
         "ppos = proj * view * vec4(wpos, 1);\n"
         "gl_Position = ppos;\n"
         "uv = luv;\n"
@@ -220,6 +240,8 @@ static const shadersourcepair coreshaders =
     "uniform sampler2D texnormal;\n"
     "uniform sampler2D texscreen;\n"
 
+    "uniform vec3 scenter;\n"
+    "uniform float sscale;\n"
     "uniform vec3 campos;\n"
     "uniform float time;\n"
     "uniform vec2 flowoffset;\n"
@@ -246,14 +268,14 @@ static const shadersourcepair coreshaders =
 
     "void main(void)\n"
     "{\n"
-        "const vec3 scenter = vec3(0, 10, 0);\n"
-        "const float sdiameter = 8.1915;\n"
-        "const float sradius = sdiameter * 0.5;\n"
         "const vec3 refractcolor = vec3(0.7, 0.7, 0.6);\n"
         "const float refractscale = 0.15;\n"
         "const float resultblend = 0;\n"
         "const float corecoloroffset = 1;\n"
         "const float radiusfactor = 1.05;\n"
+
+        "float sdiameter = 8.1915 * sscale;\n"
+        "float sradius = sdiameter * 0.5;\n"
 
         /*
         "mat3 tbn;\n"

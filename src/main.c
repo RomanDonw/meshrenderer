@@ -46,6 +46,7 @@ static void onresize(GLFWwindow *window, int width, int height)
         mat4f projm;
         mat4f_perspective(projm, RAD(45), (float)winwidth / (float)winheight, 0.01, 1000);
         glUniformMatrix4fv(u_proj, 1, GL_TRUE, projm);
+
         coreball_updateprojmat(projm);
     }
 
@@ -58,11 +59,21 @@ static void onresize(GLFWwindow *window, int width, int height)
 }
 
 #define DEFAULT_FLY_SPEED 2.0
-static float flyspeed = DEFAULT_FLY_SPEED;
+#define DEFAULT_COREBALL_SCALE 1
+static float flyspeed = DEFAULT_FLY_SPEED, coreballscale = DEFAULT_COREBALL_SCALE;
 static void onscroll(GLFWwindow *w, double x, double y)
 {
-    float s = flyspeed + y / 5;
-    flyspeed = s > 0 ? s : 0;
+    if (glfwGetKey(w, GLFW_KEY_LEFT_CONTROL))
+    {
+        float d = coreballscale + y * (glfwGetKey(w, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ? 0.2 : 0.01);
+        coreballscale = d > 0 ? d : 0;
+        coreball_setscale(coreballscale);
+    }
+    else
+    {
+        float s = flyspeed + y * 0.2;
+        flyspeed = s > 0 ? s : 0;
+    }
 }
 
 static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata)
@@ -155,7 +166,6 @@ int main(int argc, char *argv[])
     if (!(w = glfwCreateWindow(WIN_STARTUP_WIDTH, WIN_STARTUP_HEIGHT, "Mesh renderer", NULL, NULL)))
     { puts("failed creating window"); goto errorquit_glfw; }
     glfwMakeContextCurrent(w);
-    glfwSetScrollCallback(w, onscroll);
 
     {
         int oglver = gladLoadGL(glfwGetProcAddress);
@@ -394,7 +404,7 @@ int main(int argc, char *argv[])
         goto errorquit_glmesh;
     }
 
-    if (coreball_init()) goto errorquit_glmesh;
+    if (coreball_init((float []){0, 10, 0}, 1)) goto errorquit_glmesh;
 
     // ==========================================================================================
 
@@ -495,6 +505,7 @@ int main(int argc, char *argv[])
         glfwSetFramebufferSizeCallback(w, onresize);
         onresize(w, width, height);
     }
+    glfwSetScrollCallback(w, onscroll);
 
     if (fbfixedwidth && fbfixedheight) printf("Framebuffers size (WxH): %ux%u.\n", fbfixedwidth, fbfixedheight);
     else puts("Framebuffers size (WxH): (aligned to window).");
@@ -523,9 +534,22 @@ int main(int argc, char *argv[])
             else if (epressed && glfwGetKey(w, GLFW_KEY_E) == GLFW_RELEASE) epressed = false;
         }
 
+        static vec3f campos = {0, 0, 0};
+
+        if (glfwGetKey(w, GLFW_KEY_Q) == GLFW_PRESS) coreball_setcenter(campos);
+        int ctrlstate = glfwGetKey(w, GLFW_KEY_LEFT_CONTROL);
+        if (glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS)
+        {
+            if (ctrlstate == GLFW_PRESS)
+            {
+                coreballscale = DEFAULT_COREBALL_SCALE;
+                coreball_setscale(DEFAULT_COREBALL_SCALE);
+            }
+            else flyspeed = DEFAULT_FLY_SPEED;
+        }
+
         glUseProgram(modelprog);
 
-        static vec3f campos = {0, 0, 0};
         mat4f view;
         {
             static vec2f camrot = {0, 0};
@@ -565,11 +589,9 @@ int main(int argc, char *argv[])
             vec3f_norm2(up);
 
             {
-                if (glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS) flyspeed = DEFAULT_FLY_SPEED;
-
                 float speedfactor;
                 if (glfwGetKey(w, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) speedfactor = 3;
-                else if (glfwGetKey(w, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS) speedfactor = 0.3;
+                else if (ctrlstate == GLFW_PRESS) speedfactor = 0.3;
                 else speedfactor = 1;
 
                 float factor = 5 * deltatime * speedfactor * flyspeed;

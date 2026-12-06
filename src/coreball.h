@@ -11,11 +11,14 @@
 #include "mat4.h"
 #include "vec3.h"
 
-char coreball_init(void);
+char coreball_init(const vec3f pos, float scale);
 
 void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat4f view);
 void coreball_quit(void);
 
+// all there functions below change & doesn't restore current shader program.
 void coreball_updateprojmat(const mat4f mat);
+void coreball_setcenter(const vec3f pos);
+void coreball_setscale(float scale);
 
 #endif
