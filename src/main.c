@@ -18,6 +18,8 @@
 #include <ctype.h>
 #include <time.h>
 #include <stdint.h>
+#include <alc.h>
+#include <al.h>
 
 #include "vec2.h"
 #include "vec3.h"
@@ -485,6 +487,15 @@ int main(int argc, char *argv[])
 
     // ==========================================================================================
 
+    ALCdevice *aldev = alcOpenDevice(NULL);
+    if (!aldev) { puts("failed opening the default OpenAL audio device"); goto errorquit_afterallocnoisetexdata; }
+
+    ALCcontext *alctx = alcCreateContext(aldev, NULL);
+    if (!alctx) { puts("failed creating context from default OpenAL device"); goto errorquit_afteropendev; }
+    alcMakeContextCurrent(alctx);
+
+    // ==========================================================================================
+
     fb_init(fbs, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, true, MSAAsamples);
     printf("Framebuffer 0 complete status: %s.\n", fb_checkcomplete(fbs) ? "yes" : "no");
     fb_init(fbs + 1, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, false, 0);
@@ -607,6 +618,12 @@ int main(int argc, char *argv[])
 
             mat4f_lookat(view, campos, right, up, front);
             glUniformMatrix4fv(u_view, 1, GL_TRUE, view);
+
+            alListenerfv(AL_POSITION, campos);
+            float alorient[6];
+            vec3f_copy(alorient, front);
+            vec3f_copy(alorient + 3, up);
+            alListenerfv(AL_ORIENTATION, alorient);
         }
 
         // ==========================================================================================
@@ -710,6 +727,10 @@ int main(int argc, char *argv[])
         glfwPollEvents();
     }
 
+    alcMakeContextCurrent(NULL);
+    alcDestroyContext(alctx);
+    alcCloseDevice(aldev);
+
     free(noisetexdata);
     coreball_quit();
     free(texs);
@@ -717,6 +738,11 @@ int main(int argc, char *argv[])
     glfwTerminate();
     return 0;
 
+    errorquit_aftercreatectx:
+        alcMakeContextCurrent(NULL);
+        alcDestroyContext(alctx);
+    errorquit_afteropendev:
+        alcCloseDevice(aldev);
     errorquit_afterallocnoisetexdata: // old naming, yeah.
         free(noisetexdata);
     errorquit_initcoreball:
