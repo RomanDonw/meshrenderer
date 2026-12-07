@@ -18,6 +18,13 @@
 #define __TOSTR(x) #x
 #define TOSTR(x) __TOSTR(x)
 
+static inline float minf(float a, float b)
+{ if (a < b) return a; return b; }
+static inline float maxf(float a, float b)
+{ if (a > b) return a; return b; }
+static inline float clampf(float in, float min, float max)
+{ if (in < min) return min; if (in > max) return max; return in; }
+
 // returns 0 on success, non-zero otherwise.
 char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log);
 char linkprogram(GLuint program, char ** restrict log);

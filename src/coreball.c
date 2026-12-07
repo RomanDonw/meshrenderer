@@ -6,10 +6,10 @@
 
 #include "coreball.h"
 
-#include <glad.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <al.h>
 
 #include "mat4.h"
 #include "mesh.h"
@@ -28,8 +28,9 @@ static struct
 {
     GLuint color, flow, normal;
 } textures;
+static ALuint albuffer = 0, alsource;
 
-char coreball_init(const vec3f pos, float scale)
+char coreball_init(const vec3f pos, float scale, const CoreballSFXOptions * restrict sfxopts)
 {
     Mesh *mesh = loadmesh("res/coreball.mesh");
     if (!mesh) { puts("failed loading mesh res/coreball.mesh"); return 1; }
@@ -45,6 +46,23 @@ char coreball_init(const vec3f pos, float scale)
     if (loadGLtexture(&textures.normal, "res/core_normal.png", false))
     { puts("failed loading texture res/core_normal.png"); goto errorquit_texture_flow; }
 
+    if (sfxopts && sfxopts->path)
+    {
+        if (loadsound(&albuffer, sfxopts->path))
+        { printf("failed to load sound %s\n", sfxopts->path); goto errorquit_textures; }
+
+        alGenSources(1, &alsource);
+        alSourcefv(alsource, AL_POSITION, pos);
+        alSourcei(alsource, AL_BUFFER, albuffer);
+        alSourcei(alsource, AL_LOOPING, AL_TRUE);
+
+        alSourcef(alsource, AL_GAIN, clampf(sfxopts->gain, 0, 1));
+        alSourcef(alsource, AL_REFERENCE_DISTANCE, maxf(0, sfxopts->refdist));
+        alSourcef(alsource, AL_MAX_DISTANCE, maxf(0, sfxopts->maxdist));
+
+        alSourcePlay(alsource);
+    }
+
     {
         char *log;
         GLuint vs;
@@ -52,7 +70,7 @@ char coreball_init(const vec3f pos, float scale)
         {
             if (log) { printf("failed compiling vertex shader of core shader program:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
-            goto errorquit_textures;
+            goto errorquit_alsetup;
         }
         GLuint fs;
         if (genshader(&fs, GL_FRAGMENT_SHADER, coreshaders.fragment, &log))
@@ -60,7 +78,7 @@ char coreball_init(const vec3f pos, float scale)
             if (log) { printf("failed compiling fragment shader of core shader program:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
             glDeleteShader(vs);
-            goto errorquit_textures;
+            goto errorquit_alsetup;
         }
 
         prog = glCreateProgram();
@@ -75,7 +93,7 @@ char coreball_init(const vec3f pos, float scale)
         {
             if (log) { printf("failed linking core shader program:\n%s\n", log); free(log); }
             else puts(memallocfailstr);
-            goto errorquit_textures;
+            goto errorquit_alsetup;
         }
     }
 
@@ -103,6 +121,12 @@ char coreball_init(const vec3f pos, float scale)
 
     errorquit_deleteprogram:
         glDeleteProgram(prog);
+    errorquit_alsetup:
+        if (albuffer)
+        {
+            alDeleteSources(1, &alsource);
+            alDeleteBuffers(1, &albuffer);
+        }
     errorquit_textures:
         glDeleteTextures(1, &textures.normal);
     errorquit_texture_flow:
@@ -173,6 +197,7 @@ void coreball_setcenter(const vec3f pos)
 {
     glUseProgram(prog);
     glUniform3fv(u_scenter, 1, pos);
+    if (albuffer) alSourcefv(alsource, AL_POSITION, pos);
 }
 
 void coreball_setscale(float scale)

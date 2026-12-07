@@ -90,6 +90,13 @@ int main(int argc, char *argv[])
     const char *meshpath = NULL, *texspath = NULL;
     bool downscale = false, flipv = false, gldebug = false, usemipmaps = false;
     unsigned int noisetexwidth = 800, noisetexheight = 600, MSAAsamples = 4;
+    CoreballSFXOptions coreballsfxopts =
+    {
+        .gain = 0.1,
+        .maxdist = COREBALL_RADIUS * 10,
+        .refdist = COREBALL_RADIUS * 2
+    };
+
     {
         static const struct option longopts[] =
         {
@@ -98,6 +105,12 @@ int main(int argc, char *argv[])
             { .name = "OGLdebug", .has_arg = no_argument, .val = 258, .flag = NULL },
             { .name = "MSAAsamples", .has_arg = required_argument, .val = 259, .flag = NULL },
             { .name = "useMipmaps", .has_arg = no_argument, .val = 260, .flag = NULL },
+
+            { .name = "coreballSFXpath", .has_arg = required_argument, .val = 261, .flag = NULL },
+            { .name = "coreballSFXgain", .has_arg = required_argument, .val = 262, .flag = NULL },
+            { .name = "coreballSFXrefdist", .has_arg = required_argument, .val = 263, .flag = NULL },
+            { .name = "coreballSFXmaxdist", .has_arg = required_argument, .val = 264, .flag = NULL },
+
             {0}
         };
         int p;
@@ -142,6 +155,28 @@ int main(int argc, char *argv[])
 
                 case 260:
                     usemipmaps = true;
+                    break;
+
+                case 261:
+                    coreballsfxopts.path = optarg;
+                    break;
+
+                case 262:
+                    if (sscanf(optarg, "%f", &coreballsfxopts.gain) < 1)
+                    { puts("failed parsing option --coreballSFXgain"); return 1; }
+                    coreballsfxopts.gain = clampf(coreballsfxopts.gain, 0, 1);
+                    break;
+
+                case 263:
+                    if (sscanf(optarg, "%f", &coreballsfxopts.refdist) < 1)
+                    { puts("failed parsing option --coreballSFXrefdist"); return 1; }
+                    coreballsfxopts.refdist = maxf(0, coreballsfxopts.refdist);
+                    break;
+
+                case 264:
+                    if (sscanf(optarg, "%f", &coreballsfxopts.maxdist) < 1)
+                    { puts("failed parsing option --coreballSFXmaxdist"); return 1; }
+                    coreballsfxopts.maxdist = maxf(0, coreballsfxopts.maxdist);
                     break;
             }
         }
@@ -405,8 +440,6 @@ int main(int argc, char *argv[])
         goto errorquit_maptextures;
     }
 
-    if (coreball_init((float []){0, 10, 0}, 1)) goto errorquit_maptextures;
-
     // ==========================================================================================
 
     #if 0
@@ -474,7 +507,7 @@ int main(int argc, char *argv[])
     // ==========================================================================================
 
     float *noisetexdata = malloc(noisetexwidth * noisetexheight * sizeof(float));
-    if (!noisetexdata) { puts(memallocfailstr); goto errorquit_initcoreball; }
+    if (!noisetexdata) { puts(memallocfailstr); goto errorquit_maptextures; }
 
     GLuint noisetex;
     glGenTextures(1, &noisetex);
@@ -494,7 +527,11 @@ int main(int argc, char *argv[])
     if (!alctx) { puts("failed creating context from default OpenAL device"); goto errorquit_afteropendev; }
     alcMakeContextCurrent(alctx);
 
+    alDistanceModel(AL_LINEAR_DISTANCE_CLAMPED);
+
     // ==========================================================================================
+
+    if (coreball_init((float []){0, 10, 0}, 1, &coreballsfxopts)) goto errorquit_aftercreatectx;
 
     fb_init(fbs, fbfixedwidth ? fbfixedwidth : 1, fbfixedheight ? fbfixedheight : 1, true, MSAAsamples);
     printf("Framebuffer 0 complete status: %s.\n", fb_checkcomplete(fbs) ? "yes" : "no");
@@ -520,6 +557,11 @@ int main(int argc, char *argv[])
     if (fbfixedwidth && fbfixedheight) printf("Framebuffers size (WxH): %ux%u.\n", fbfixedwidth, fbfixedheight);
     else puts("Framebuffers size (WxH): (aligned to window).");
     printf("Noise texture size (WxH): %ux%u.\n", noisetexwidth, noisetexheight);
+
+    if (coreballsfxopts.path)
+        printf("Coreball SFX settings:\n    Path: \"%s\".\n    Gain: %f.\n    Reference distance: %f.\n    Max distance: %f.\n",
+            coreballsfxopts.path, coreballsfxopts.gain, coreballsfxopts.refdist, coreballsfxopts.maxdist);
+    else puts("Coreball SFX: (not set).");
 
     srand(time(NULL));
     glClearColor(0, 0, 0, 1);
@@ -738,6 +780,8 @@ int main(int argc, char *argv[])
     glfwTerminate();
     return 0;
 
+    errorquit_initcoreball:
+        coreball_quit();
     errorquit_aftercreatectx:
         alcMakeContextCurrent(NULL);
         alcDestroyContext(alctx);
@@ -745,8 +789,6 @@ int main(int argc, char *argv[])
         alcCloseDevice(aldev);
     errorquit_afterallocnoisetexdata: // old naming, yeah.
         free(noisetexdata);
-    errorquit_initcoreball:
-        coreball_quit();
     errorquit_maptextures:
         free(texs);
     errorquit_glmesh:

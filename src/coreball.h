@@ -14,7 +14,12 @@
 #define COREBALL_DIAMETER 8.1915
 #define COREBALL_RADIUS (COREBALL_DIAMETER / 2.0)
 
-char coreball_init(const vec3f pos, float scale);
+struct CoreballSFXOptions
+{
+    const char *path; // if equals to NULL, disables the sound.
+    float gain, refdist, maxdist; // gain [0 ... 1], refdist/maxdist - [0 ... FLT_MAX]
+} typedef CoreballSFXOptions;
+char coreball_init(const vec3f pos, float scale, const CoreballSFXOptions * restrict sfxopts); // sfxopts can be NULL.
 
 void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat4f view);
 void coreball_quit(void);
