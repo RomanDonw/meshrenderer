@@ -277,7 +277,7 @@ static const shadersourcepair coreshaders =
         "const float resultblend = 0;\n"
         "const float radiusfactor = 1.05;\n"
 
-        "float sdiameter = 8.1915 * sscale;\n"
+        "float sdiameter = (" TOSTR(COREBALL_DIAMETER) ") * sscale;\n"
         "float sradius = sdiameter * 0.5;\n"
 
         /*

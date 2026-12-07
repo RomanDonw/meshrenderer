@@ -15,6 +15,9 @@
 #define RAD(x) (((x) / 180.0) * PI)
 #define GLPRINTERROR() (printf("OpenGL error %u at %llu:%s in function %s\n", glGetError(), __LINE__, __FILE__, __func__))
 
+#define __TOSTR(x) #x
+#define TOSTR(x) __TOSTR(x)
+
 // returns 0 on success, non-zero otherwise.
 char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log);
 char linkprogram(GLuint program, char ** restrict log);

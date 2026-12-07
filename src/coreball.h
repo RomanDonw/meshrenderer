@@ -11,6 +11,9 @@
 #include "mat4.h"
 #include "vec3.h"
 
+#define COREBALL_DIAMETER 8.1915
+#define COREBALL_RADIUS (COREBALL_DIAMETER / 2.0)
+
 char coreball_init(const vec3f pos, float scale);
 
 void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat4f view);
