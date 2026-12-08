@@ -729,6 +729,8 @@ int main(int argc, char *argv[])
         skipPPE:
         glfwSwapBuffers(w);
         glfwPollEvents();
+
+        if (glfwGetKey(w, GLFW_KEY_ESCAPE) == GLFW_PRESS) glfwSetWindowShouldClose(w, true);
     }
 
     free(noisetexdata);
