@@ -177,11 +177,11 @@ int main(int argc, char *argv[])
     // ==========================================================================================
 
     {
-        uint64_t maxAAsamples, maxcolortextureAAsamples;
+        GLint64 maxAAsamples, maxcolortextureAAsamples;
         glGetInteger64v(GL_MAX_SAMPLES, &maxAAsamples);
-        printf("Max general anti-aliasing samples: %llu.\n", maxAAsamples);
+        printf("Max general anti-aliasing samples: %lu.\n", maxAAsamples);
         glGetInteger64v(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxcolortextureAAsamples);
-        printf("Max color texture anti-aliasing samples: %llu.\n", maxcolortextureAAsamples);
+        printf("Max color texture anti-aliasing samples: %lu.\n", maxcolortextureAAsamples);
 
         if (MSAAsamples > maxAAsamples)
         { puts("Specified more anti-aliasing samples than maximum supported."); goto errorquit_glfw; }
