@@ -81,6 +81,23 @@ static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GL
 
 static void onerror(int code, const char *message) { printf("GLFW error %d: %s.\n", code, message); }
 
+static void onkey(GLFWwindow *w, int key, int scancode, int action, int mods)
+{
+    if (action == GLFW_PRESS || action == GLFW_REPEAT)
+    {
+        switch (key)
+        {
+            case GLFW_KEY_UP:
+                onscroll(w, 0, 1);
+                break;
+
+            case GLFW_KEY_DOWN:
+                onscroll(w, 0, -1);
+                break;
+        }
+    }
+}
+
 #define WIN_STARTUP_WIDTH 800
 #define WIN_STARTUP_HEIGHT 600
 int main(int argc, char *argv[])
@@ -505,6 +522,7 @@ int main(int argc, char *argv[])
         onresize(w, width, height);
     }
     glfwSetScrollCallback(w, onscroll);
+    glfwSetKeyCallback(w, onkey);
 
     if (fbfixedwidth && fbfixedheight) printf("Framebuffers size (WxH): %ux%u.\n", fbfixedwidth, fbfixedheight);
     else puts("Framebuffers size (WxH): (aligned to window).");
@@ -557,7 +575,8 @@ int main(int argc, char *argv[])
 
         if (glfwGetKey(w, GLFW_KEY_Q) == GLFW_PRESS) coreball_setcenter(campos);
         int ctrlstate = glfwGetKey(w, GLFW_KEY_LEFT_CONTROL);
-        if (glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS)
+        if (glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS ||
+            glfwGetKey(w, GLFW_KEY_R) == GLFW_PRESS)
         {
             if (ctrlstate == GLFW_PRESS)
             {
