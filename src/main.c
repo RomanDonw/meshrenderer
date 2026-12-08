@@ -515,7 +515,7 @@ int main(int argc, char *argv[])
     glCullFace(GL_BACK);
     double lastframetime = 0, lastmousex = winwidth / 2.0, lastmousey = winheight / 2.0;
     unsigned int frameindex = 0;
-    bool posteffects = true;
+    bool posteffects = true, mousegrabbed = true;
     glfwSetTime(0);
     while (!glfwWindowShouldClose(w))
     {
@@ -532,6 +532,26 @@ int main(int argc, char *argv[])
             }
             else if (epressed && glfwGetKey(w, GLFW_KEY_E) == GLFW_RELEASE) epressed = false;
         }
+
+        {
+            static bool gpressed = false;
+            if (!gpressed && glfwGetKey(w, GLFW_KEY_G) == GLFW_PRESS)
+            {
+                gpressed = true;
+                mousegrabbed = !mousegrabbed;
+                glfwSetInputMode(w, GLFW_CURSOR, mousegrabbed ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+                if (mousegrabbed)
+                {
+                    double x, y;
+                    glfwGetCursorPos(w, &x, &y);
+                    lastmousex = x;
+                    lastmousey = y;
+                }
+            }
+            else if (gpressed && glfwGetKey(w, GLFW_KEY_G) == GLFW_RELEASE) gpressed = false;
+        }
+
+        // ==============================
 
         static vec3f campos = {0, 0, 0};
 
@@ -553,6 +573,7 @@ int main(int argc, char *argv[])
         {
             static vec2f camrot = {0, 0};
 
+            if (mousegrabbed)
             {
                 double x, y;
                 glfwGetCursorPos(w, &x, &y);
