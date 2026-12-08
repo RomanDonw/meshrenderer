@@ -527,6 +527,9 @@ int main(int argc, char *argv[])
     if (!alctx) { puts("failed creating context from default OpenAL device"); goto errorquit_afteropendev; }
     alcMakeContextCurrent(alctx);
 
+    if (!alIsExtensionPresent("AL_EXT_float32"))
+    { puts("extension AL_EXT_float32 doesn't implemented by current OpenAL provider"); goto errorquit_aftercreatectx; }
+
     alDistanceModel(AL_LINEAR_DISTANCE_CLAMPED);
 
     // ==========================================================================================

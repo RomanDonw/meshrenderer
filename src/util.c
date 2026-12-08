@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <stb_image.h>
 #include <sndfile.h>
+#include <alext.h>
 
 char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log)
 {
@@ -89,15 +90,15 @@ char loadsound(ALuint * restrict buffer, const char *path)
     if (!f) return 1;
     if (info.channels != 1) goto errorquit_openfile;
 
-    const size_t size = info.frames * info.channels * sizeof(short);
-    short *data = malloc(size);
+    const size_t size = info.frames * sizeof(float);
+    float *data = malloc(size);
     if (!data) goto errorquit_openfile;
 
-    sf_readf_short(f, data, info.frames);
+    sf_readf_float(f, data, info.frames);
 
     ALuint ret;
     alGenBuffers(1, &ret);
-    alBufferData(ret, AL_FORMAT_MONO16, data, size, info.samplerate);
+    alBufferData(ret, AL_FORMAT_MONO_FLOAT32, data, size, info.samplerate);
     
     free(data);
     sf_close(f);
