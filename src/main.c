@@ -75,12 +75,8 @@ static void onscroll(GLFWwindow *w, double x, double y)
         flyspeed = s > 0 ? s : 0;
     }
 }
-
-static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata)
-{ printf("GLdebug: [source: %u, type: %u, id: %u, severity: %u]: %s\n", source, type, id, severity, message); }
-
+static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata);
 static void onerror(int code, const char *message) { printf("GLFW error %d: %s.\n", code, message); }
-
 static void onkey(GLFWwindow *w, int key, int scancode, int action, int mods)
 {
     if (action == GLFW_PRESS || action == GLFW_REPEAT)
@@ -770,4 +766,105 @@ int main(int argc, char *argv[])
     errorquit_glfw:
         glfwTerminate();
     return 1;
+}
+
+static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata)
+{
+    const char *sourcestr;
+    switch (source)
+    {
+        case GL_DEBUG_SOURCE_API:
+            sourcestr = "API";
+            break;
+
+        case GL_DEBUG_SOURCE_APPLICATION:
+            sourcestr = "application";
+            break;
+
+        case GL_DEBUG_SOURCE_OTHER:
+            sourcestr = "other";
+            break;
+
+        case GL_DEBUG_SOURCE_SHADER_COMPILER:
+            sourcestr = "shader compiler";
+            break;
+
+        case GL_DEBUG_SOURCE_THIRD_PARTY:
+            sourcestr = "third party";
+            break;
+
+        case GL_DEBUG_SOURCE_WINDOW_SYSTEM:
+            sourcestr = "window system";
+            break;
+
+        default:
+            sourcestr = "(unknown)";
+    }
+
+    const char *typestr;
+    switch (type)
+    {
+        case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR:
+            typestr = "depracated behavior";
+            break;
+
+        case GL_DEBUG_TYPE_ERROR:
+            typestr = "error";
+            break;
+
+        case GL_DEBUG_TYPE_MARKER:
+            typestr = "marker";
+            break;
+
+        case GL_DEBUG_TYPE_OTHER:
+            typestr = "other";
+            break;
+
+        case GL_DEBUG_TYPE_PERFORMANCE:
+            typestr = "performance";
+            break;
+
+        case GL_DEBUG_TYPE_POP_GROUP:
+            typestr = "pop group";
+            break;
+
+        case GL_DEBUG_TYPE_PORTABILITY:
+            typestr = "portability";
+            break;
+
+        case GL_DEBUG_TYPE_PUSH_GROUP:
+            typestr = "push group";
+            break;
+
+        case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:
+            typestr = "undefined behavior";
+            break;
+
+        default:
+            typestr = "(unknown)";
+    }
+
+    const char *severitystr;
+    switch (severity)
+    {
+        case GL_DEBUG_SEVERITY_HIGH:
+            severitystr = "high";
+            break;
+
+        case GL_DEBUG_SEVERITY_LOW:
+            severitystr = "low";
+            break;
+
+        case GL_DEBUG_SEVERITY_MEDIUM:
+            severitystr = "medium";
+            break;
+
+        case GL_DEBUG_SEVERITY_NOTIFICATION:
+            severitystr = "notification";
+            break;
+
+        default:
+            severitystr = "(unknown)";
+    }
+    printf("GLdebug: [source: %s, type: %s, id: %u, severity: %s]: %s\n", sourcestr, typestr, id, severitystr, message);
 }
