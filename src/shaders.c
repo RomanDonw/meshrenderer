@@ -176,13 +176,14 @@ const shadersourcepair ppe2shaders =
     ");\n"
 
     // interlacing options.
+    "uniform bool il_enabled;\n"
     "const uint il_scale = 3u;\n"
     "const float il_linecount = 200;\n"
     "const float il_emulatedframerate = 60;\n"
 
     "void main(void)\n"
     "{\n"
-        "if ((uint((1 - uv.y) * il_linecount) % il_scale) != frameindex) discard;"
+        "if (il_enabled && (uint((1 - uv.y) * il_linecount) % il_scale) != frameindex) discard;"
         "vec3 f3 = vec3(0);\n"
         "for (uint j = 0u; j < kernelsize.y; j++)\n"
             "for (uint i = 0u; i < kernelsize.x; i++)\n"

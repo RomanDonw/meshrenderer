@@ -35,8 +35,8 @@ static const char *memallocfailstr = "memory allocation failed";
 static unsigned int fbfixedwidth = 0, fbfixedheight = 0;
 static Framebuffer fbs[3] = {0};
 
-static GLint u_proj = -1, modelprog = 0;
-static unsigned int winwidth = 1, winheight = 1;
+static GLint u_proj = -1, modelprog = 0, u_ppe2_ilenabled = -1;
+static unsigned int winwidth = 1, winheight = 1, ppe2prog = 0;
 static void onresize(GLFWwindow *window, int width, int height)
 {
     winwidth = width > 0 ? width : 1;
@@ -77,11 +77,32 @@ static void onscroll(GLFWwindow *w, double x, double y)
         flyspeed = s > 0 ? s : 0;
     }
 }
-
-static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata)
-{ printf("GLdebug: [source: %u, type: %u, id: %u, severity: %u]: %s\n", source, type, id, severity, message); }
-
+static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata);
 static void onerror(int code, const char *message) { printf("GLFW error %d: %s.\n", code, message); }
+
+static bool ilenabled = false;
+static void onkey(GLFWwindow *w, int key, int scancode, int action, int mods)
+{
+    if (action == GLFW_PRESS || action == GLFW_REPEAT)
+    {
+        if (key == GLFW_KEY_I && action == GLFW_PRESS && u_ppe2_ilenabled >= 0)
+        {
+            ilenabled = !ilenabled;
+            glUseProgram(ppe2prog);
+            glUniform1ui(u_ppe2_ilenabled, ilenabled);
+        }
+        else switch (key)
+        {
+            case GLFW_KEY_UP:
+                onscroll(w, 0, 1);
+                break;
+
+            case GLFW_KEY_DOWN:
+                onscroll(w, 0, -1);
+                break;
+        }
+    }
+}
 
 #define WIN_STARTUP_WIDTH 800
 #define WIN_STARTUP_HEIGHT 600
@@ -233,7 +254,7 @@ int main(int argc, char *argv[])
     if (gldebug) { glEnable(GL_DEBUG_OUTPUT); glDebugMessageCallback(onGLdebug, NULL); }
 
     GLint u_view, u_ppe1_time, u_ppe2_time, u_ppe2_framerate, u_ppe2_frameindex;
-    GLuint ppe1prog, ppe2prog, copyfbprog;
+    GLuint ppe1prog, copyfbprog;
     {
         char *log;
         GLuint vs, fs;
@@ -350,7 +371,9 @@ int main(int argc, char *argv[])
         u_ppe2_time = glGetUniformLocation(ppe2prog, "time");
         u_ppe2_framerate = glGetUniformLocation(ppe2prog, "framerate");
         u_ppe2_frameindex = glGetUniformLocation(ppe2prog, "frameindex");
+        u_ppe2_ilenabled = glGetUniformLocation(ppe2prog, "il_enabled");
 
+        glUniform1ui(u_ppe2_ilenabled, ilenabled);
         glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
 
         // ==========================================================================================
@@ -556,6 +579,7 @@ int main(int argc, char *argv[])
         onresize(w, width, height);
     }
     glfwSetScrollCallback(w, onscroll);
+    glfwSetKeyCallback(w, onkey);
 
     if (fbfixedwidth && fbfixedheight) printf("Framebuffers size (WxH): %ux%u.\n", fbfixedwidth, fbfixedheight);
     else puts("Framebuffers size (WxH): (aligned to window).");
@@ -613,7 +637,8 @@ int main(int argc, char *argv[])
 
         if (glfwGetKey(w, GLFW_KEY_Q) == GLFW_PRESS) coreball_setcenter(campos);
         int ctrlstate = glfwGetKey(w, GLFW_KEY_LEFT_CONTROL);
-        if (glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS)
+        if (glfwGetMouseButton(w, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS ||
+            glfwGetKey(w, GLFW_KEY_R) == GLFW_PRESS)
         {
             if (ctrlstate == GLFW_PRESS)
             {
@@ -822,4 +847,105 @@ int main(int argc, char *argv[])
     errorquit_glfw:
         glfwTerminate();
     return 1;
+}
+
+static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata)
+{
+    const char *sourcestr;
+    switch (source)
+    {
+        case GL_DEBUG_SOURCE_API:
+            sourcestr = "API";
+            break;
+
+        case GL_DEBUG_SOURCE_APPLICATION:
+            sourcestr = "application";
+            break;
+
+        case GL_DEBUG_SOURCE_OTHER:
+            sourcestr = "other";
+            break;
+
+        case GL_DEBUG_SOURCE_SHADER_COMPILER:
+            sourcestr = "shader compiler";
+            break;
+
+        case GL_DEBUG_SOURCE_THIRD_PARTY:
+            sourcestr = "third party";
+            break;
+
+        case GL_DEBUG_SOURCE_WINDOW_SYSTEM:
+            sourcestr = "window system";
+            break;
+
+        default:
+            sourcestr = "(unknown)";
+    }
+
+    const char *typestr;
+    switch (type)
+    {
+        case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR:
+            typestr = "depracated behavior";
+            break;
+
+        case GL_DEBUG_TYPE_ERROR:
+            typestr = "error";
+            break;
+
+        case GL_DEBUG_TYPE_MARKER:
+            typestr = "marker";
+            break;
+
+        case GL_DEBUG_TYPE_OTHER:
+            typestr = "other";
+            break;
+
+        case GL_DEBUG_TYPE_PERFORMANCE:
+            typestr = "performance";
+            break;
+
+        case GL_DEBUG_TYPE_POP_GROUP:
+            typestr = "pop group";
+            break;
+
+        case GL_DEBUG_TYPE_PORTABILITY:
+            typestr = "portability";
+            break;
+
+        case GL_DEBUG_TYPE_PUSH_GROUP:
+            typestr = "push group";
+            break;
+
+        case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:
+            typestr = "undefined behavior";
+            break;
+
+        default:
+            typestr = "(unknown)";
+    }
+
+    const char *severitystr;
+    switch (severity)
+    {
+        case GL_DEBUG_SEVERITY_HIGH:
+            severitystr = "high";
+            break;
+
+        case GL_DEBUG_SEVERITY_LOW:
+            severitystr = "low";
+            break;
+
+        case GL_DEBUG_SEVERITY_MEDIUM:
+            severitystr = "medium";
+            break;
+
+        case GL_DEBUG_SEVERITY_NOTIFICATION:
+            severitystr = "notification";
+            break;
+
+        default:
+            severitystr = "(unknown)";
+    }
+    printf("GLdebug: [source: %s, type: %s, id: %u, severity: %s]: %s\n", sourcestr, typestr, id, severitystr, message);
 }
