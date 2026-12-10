@@ -33,8 +33,8 @@ static const char *memallocfailstr = "memory allocation failed";
 static unsigned int fbfixedwidth = 0, fbfixedheight = 0;
 static Framebuffer fbs[3] = {0};
 
-static GLint u_proj = -1, modelprog = 0;
-static unsigned int winwidth = 1, winheight = 1;
+static GLint u_proj = -1, modelprog = 0, u_ppe2_ilenabled = -1;
+static unsigned int winwidth = 1, winheight = 1, ppe2prog = 0;
 static void onresize(GLFWwindow *window, int width, int height)
 {
     winwidth = width > 0 ? width : 1;
@@ -77,11 +77,19 @@ static void onscroll(GLFWwindow *w, double x, double y)
 }
 static void onGLdebug(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar *message, const void *userdata);
 static void onerror(int code, const char *message) { printf("GLFW error %d: %s.\n", code, message); }
+
+static bool ilenabled = false;
 static void onkey(GLFWwindow *w, int key, int scancode, int action, int mods)
 {
     if (action == GLFW_PRESS || action == GLFW_REPEAT)
     {
-        switch (key)
+        if (key == GLFW_KEY_I && action == GLFW_PRESS && u_ppe2_ilenabled >= 0)
+        {
+            ilenabled = !ilenabled;
+            glUseProgram(ppe2prog);
+            glUniform1ui(u_ppe2_ilenabled, ilenabled);
+        }
+        else switch (key)
         {
             case GLFW_KEY_UP:
                 onscroll(w, 0, 1);
@@ -209,7 +217,7 @@ int main(int argc, char *argv[])
     if (gldebug) { glEnable(GL_DEBUG_OUTPUT); glDebugMessageCallback(onGLdebug, NULL); }
 
     GLint u_view, u_ppe1_time, u_ppe2_time, u_ppe2_framerate, u_ppe2_frameindex;
-    GLuint ppe1prog, ppe2prog, copyfbprog;
+    GLuint ppe1prog, copyfbprog;
     {
         char *log;
         GLuint vs, fs;
@@ -326,7 +334,9 @@ int main(int argc, char *argv[])
         u_ppe2_time = glGetUniformLocation(ppe2prog, "time");
         u_ppe2_framerate = glGetUniformLocation(ppe2prog, "framerate");
         u_ppe2_frameindex = glGetUniformLocation(ppe2prog, "frameindex");
+        u_ppe2_ilenabled = glGetUniformLocation(ppe2prog, "il_enabled");
 
+        glUniform1ui(u_ppe2_ilenabled, ilenabled);
         glUniform1i(glGetUniformLocation(ppe2prog, "screen"), 0);
 
         // ==========================================================================================
