@@ -13,6 +13,7 @@
 
 #define COREBALL_DIAMETER 8.1915
 #define COREBALL_RADIUS (COREBALL_DIAMETER / 2.0)
+#define COREBALL_HIT_DURATION 3
 
 /*
 struct CoreballSFXOptions

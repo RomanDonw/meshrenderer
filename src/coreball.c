@@ -29,18 +29,22 @@ static struct
 {
     GLuint color, flow, normal;
 } textures;
-static ALuint albuffer = 0, alsource;
+static ALuint albuffers[2] = {0}, alsources[2];
 
-#define UPDATEOALSOURCEPROPS(currrad) \
+#define UPDATEOALSOURCESPROPS(currrad) \
     {\
-        alSourcef(alsource, AL_SOURCE_RADIUS, currrad);\
-        alSourcef(alsource, AL_REFERENCE_DISTANCE, currrad * 1.05);\
-        alSourcef(alsource, AL_MAX_DISTANCE, currrad * (1.05 + 15));\
+        alSourcef(alsources[0], AL_SOURCE_RADIUS, currrad);\
+        alSourcef(alsources[0], AL_REFERENCE_DISTANCE, currrad * 1.05);\
+        alSourcef(alsources[0], AL_MAX_DISTANCE, currrad * (1.05 + 15));\
+        \
+        alSourcef(alsources[1], AL_SOURCE_RADIUS, currrad);\
+        alSourcef(alsources[1], AL_REFERENCE_DISTANCE, currrad * 1.05);\
+        alSourcef(alsources[1], AL_MAX_DISTANCE, currrad * (1.05 + 15));\
     }
 static inline void setscl(float scale)
 {
     glUniform1f(u_sscale, scale);
-    UPDATEOALSOURCEPROPS(COREBALL_RADIUS * scale);
+    UPDATEOALSOURCESPROPS(COREBALL_RADIUS * scale);
 }
 
 char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * restrict sfxopts*/)
@@ -62,18 +66,25 @@ char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * re
     if (loadGLtexture(&textures.normal, "res/core_normal.png", false))
     { puts("failed loading texture res/core_normal.png"); goto errorquit_texture_flow; }
 
-    if (loadsound(&albuffer, "res/core_ambient.opus"))
+    if (loadsound(albuffers, "res/core_ambient.opus"))
     { puts("failed to load sound res/core_ambient.opus"); goto errorquit_textures; }
+    if (loadsound(albuffers + 1, "res/core_hit.opus"))
+    { puts("failed to load sound res/core_hit.opus"); goto errorquit_textures; }
 
-    alGenSources(1, &alsource);
-    alSourcefv(alsource, AL_POSITION, pos);
-    alSourcei(alsource, AL_BUFFER, albuffer);
-    alSourcei(alsource, AL_LOOPING, AL_TRUE);
+    alGenSources(2, alsources);
 
-    alSourcef(alsource, AL_GAIN, 1);
-    UPDATEOALSOURCEPROPS(COREBALL_RADIUS * scale);
+    alSourcefv(alsources[0], AL_POSITION, pos);
+    alSourcei(alsources[0], AL_BUFFER, albuffers[0]);
+    alSourcei(alsources[0], AL_LOOPING, AL_TRUE);
+    alSourcef(alsources[0], AL_GAIN, 1);
 
-    alSourcePlay(alsource);
+    alSourcefv(alsources[1], AL_POSITION, pos);
+    alSourcei(alsources[1], AL_BUFFER, albuffers[1]);
+    alSourcei(alsources[1], AL_LOOPING, AL_FALSE);
+    alSourcef(alsources[1], AL_GAIN, 1);
+
+    UPDATEOALSOURCESPROPS(COREBALL_RADIUS * scale);
+    alSourcePlay(alsources[0]);
 
     {
         char *log;
@@ -133,11 +144,8 @@ char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * re
     errorquit_deleteprogram:
         glDeleteProgram(prog);
     errorquit_alsetup:
-        if (albuffer)
-        {
-            alDeleteSources(1, &alsource);
-            alDeleteBuffers(1, &albuffer);
-        }
+        alDeleteSources(2, alsources);
+        alDeleteBuffers(2, albuffers);
     errorquit_textures:
         glDeleteTextures(1, &textures.normal);
     errorquit_texture_flow:
@@ -165,7 +173,17 @@ void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat
     glUniform1f(u_time, time);
     glUniform2f(u_flowoffset, time * 0.0475, time * 0.133);
     glUniform1f(u_colortexvoffset, (sinf((PI / 2) * time) + 1) * 0.5);
-    setscl(sscale * (1 + sinf(powf(1 - fractf(time / 3), 10 / 3) * PI) * 0.5));
+    setscl(sscale * (1 + sinf(powf(1 - fractf(time / COREBALL_HIT_DURATION), 10 / 3) * PI) * 0.5));
+
+    {
+        static float nexthittime = 0;
+        if (time >= nexthittime)
+        {
+            alSourceRewind(alsources[1]);
+            alSourcePlay(alsources[1]);
+            nexthittime = time + COREBALL_HIT_DURATION;
+        }
+    }
 
     glCullFace(GL_FRONT);
     glEnable(GL_CULL_FACE);
@@ -192,6 +210,9 @@ void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat
 
 void coreball_quit(void)
 {
+    alDeleteSources(2, alsources);
+    alDeleteBuffers(2, albuffers);
+
     glDeleteProgram(prog);
     glDeleteTextures(1, &textures.normal);
     glDeleteTextures(1, &textures.flow);
@@ -209,7 +230,8 @@ void coreball_setcenter(const vec3f pos)
 {
     glUseProgram(prog);
     glUniform3fv(u_scenter, 1, pos);
-    if (albuffer) alSourcefv(alsource, AL_POSITION, pos);
+    alSourcefv(alsources[0], AL_POSITION, pos);
+    alSourcefv(alsources[1], AL_POSITION, pos);
 }
 
 void coreball_setscale(float scale)
