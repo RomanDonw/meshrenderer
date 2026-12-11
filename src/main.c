@@ -111,6 +111,7 @@ int main(int argc, char *argv[])
     const char *meshpath = NULL, *texspath = NULL;
     bool downscale = false, flipv = false, gldebug = false, usemipmaps = false;
     unsigned int noisetexwidth = 800, noisetexheight = 600, MSAAsamples = 4;
+    float mastergain = 0.4;
     /*
     CoreballSFXOptions coreballsfxopts =
     {
@@ -135,6 +136,7 @@ int main(int argc, char *argv[])
             { .name = "coreballSFXrefdist", .has_arg = required_argument, .val = 263, .flag = NULL },
             { .name = "coreballSFXmaxdist", .has_arg = required_argument, .val = 264, .flag = NULL },
             */
+            { .name = "masterGain", .has_arg = required_argument, .val = 261, .flag = NULL },
 
             {0}
         };
@@ -205,6 +207,12 @@ int main(int argc, char *argv[])
                     coreballsfxopts.maxdist = maxf(0, coreballsfxopts.maxdist);
                     break;
                 */
+
+                case 261:
+                    if (sscanf(optarg, "%f", &mastergain) < 1)
+                    { puts("failed pasring option --masterGain"); return 1; }
+                    mastergain = clampf(mastergain, 0, 1);
+                    break;
             }
         }
     }
@@ -561,6 +569,7 @@ int main(int argc, char *argv[])
     if (!alIsExtensionPresent("AL_EXT_SOURCE_RADIUS"))
     { puts("extension AL_EXT_SOURCE_RADIUS doesn't implemented by current OpenAL provider"); goto errorquit_aftercreatectx; }
 
+    alListenerf(AL_GAIN, mastergain);
     alDistanceModel(AL_LINEAR_DISTANCE_CLAMPED);
 
     // ==========================================================================================
@@ -599,6 +608,8 @@ int main(int argc, char *argv[])
             coreballsfxopts.path, coreballsfxopts.gain, coreballsfxopts.refdist, coreballsfxopts.maxdist);
     else puts("Coreball SFX: (not set).");
     */
+
+    printf("Master gain: %f.\n", mastergain);
 
     srand(time(NULL));
     glClearColor(0, 0, 0, 1);
