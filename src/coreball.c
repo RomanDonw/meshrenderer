@@ -165,7 +165,6 @@ void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat
     glUniform1f(u_time, time);
     glUniform2f(u_flowoffset, time * 0.0475, time * 0.133);
     glUniform1f(u_colortexvoffset, (sinf((PI / 2) * time) + 1) * 0.5);
-    //setscl(sscale * (powf(sinf(time * PI / 3), 20) + 1) * 0.5 + 1);
     setscl(sscale * (1 + sinf(powf(1 - fractf(time / 3), 10 / 3) * PI) * 0.5));
 
     glCullFace(GL_FRONT);
