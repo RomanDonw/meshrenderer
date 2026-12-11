@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <al.h>
+#include <alext.h>
 
 #include "mat4.h"
 #include "mesh.h"
@@ -30,8 +31,18 @@ static struct
 } textures;
 static ALuint albuffer = 0, alsource;
 
-char coreball_init(const vec3f pos, float scale, const CoreballSFXOptions * restrict sfxopts)
+#define UPDATEOALSOURCEPROPS(currrad) \
+    {\
+        alSourcef(alsource, AL_SOURCE_RADIUS, currrad);\
+        alSourcef(alsource, AL_REFERENCE_DISTANCE, currrad * 1.05);\
+        alSourcef(alsource, AL_MAX_DISTANCE, currrad * (1.05 + 15));\
+    }
+
+char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * restrict sfxopts*/)
 {
+    if (scale < 0) scale = 0;
+    sscale = scale;
+
     Mesh *mesh = loadmesh("res/coreball.mesh");
     if (!mesh) { puts("failed loading mesh res/coreball.mesh"); return 1; }
 
@@ -46,22 +57,18 @@ char coreball_init(const vec3f pos, float scale, const CoreballSFXOptions * rest
     if (loadGLtexture(&textures.normal, "res/core_normal.png", false))
     { puts("failed loading texture res/core_normal.png"); goto errorquit_texture_flow; }
 
-    if (sfxopts && sfxopts->path)
-    {
-        if (loadsound(&albuffer, sfxopts->path))
-        { printf("failed to load sound %s\n", sfxopts->path); goto errorquit_textures; }
+    if (loadsound(&albuffer, "res/core_ambient.opus"))
+    { puts("failed to load sound res/core_ambient.opus"); goto errorquit_textures; }
 
-        alGenSources(1, &alsource);
-        alSourcefv(alsource, AL_POSITION, pos);
-        alSourcei(alsource, AL_BUFFER, albuffer);
-        alSourcei(alsource, AL_LOOPING, AL_TRUE);
+    alGenSources(1, &alsource);
+    alSourcefv(alsource, AL_POSITION, pos);
+    alSourcei(alsource, AL_BUFFER, albuffer);
+    alSourcei(alsource, AL_LOOPING, AL_TRUE);
 
-        alSourcef(alsource, AL_GAIN, clampf(sfxopts->gain, 0, 1));
-        alSourcef(alsource, AL_REFERENCE_DISTANCE, maxf(0, sfxopts->refdist));
-        alSourcef(alsource, AL_MAX_DISTANCE, maxf(0, sfxopts->maxdist));
+    alSourcef(alsource, AL_GAIN, 1);
+    UPDATEOALSOURCEPROPS(COREBALL_RADIUS * scale);
 
-        alSourcePlay(alsource);
-    }
+    alSourcePlay(alsource);
 
     {
         char *log;
@@ -110,7 +117,6 @@ char coreball_init(const vec3f pos, float scale, const CoreballSFXOptions * rest
 
     glUniform3fv(u_scenter, 1, pos);
     glUniform1f(u_sscale, scale);
-    sscale = scale;
 
     glUniform1i(glGetUniformLocation(prog, "texcolor"), 0);
     glUniform1i(glGetUniformLocation(prog, "texflow"), 1);
@@ -202,10 +208,13 @@ void coreball_setcenter(const vec3f pos)
 
 void coreball_setscale(float scale)
 {
-    glUseProgram(prog);
     if (scale < 0) scale = 0;
-    glUniform1f(u_sscale, scale);
     sscale = scale;
+
+    glUseProgram(prog);
+    glUniform1f(u_sscale, scale);
+
+    UPDATEOALSOURCEPROPS(COREBALL_RADIUS * scale);
 }
 
 static const shadersourcepair coreshaders =
