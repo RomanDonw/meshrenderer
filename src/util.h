@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <glad.h>
 #include <al.h>
+#include <math.h>
 
 #define PI 3.14159265358979323846
 #define RAD(x) (((x) / 180.0) * PI)
@@ -24,6 +25,7 @@ static inline float maxf(float a, float b)
 { if (a > b) return a; return b; }
 static inline float clampf(float in, float min, float max)
 { if (in < min) return min; if (in > max) return max; return in; }
+static inline float fractf(float in) { return in - floorf(in); }
 
 // returns 0 on success, non-zero otherwise.
 char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log);
