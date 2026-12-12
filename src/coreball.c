@@ -33,13 +33,25 @@ static ALuint albuffers[2] = {0}, alsources[2];
 
 #define UPDATEOALSOURCESPROPS(currrad) \
     {\
-        alSourcef(alsources[0], AL_SOURCE_RADIUS, currrad);\
-        alSourcef(alsources[0], AL_REFERENCE_DISTANCE, currrad * 1.05);\
-        alSourcef(alsources[0], AL_MAX_DISTANCE, currrad * (1.05 + 15));\
-        \
-        alSourcef(alsources[1], AL_SOURCE_RADIUS, currrad);\
-        alSourcef(alsources[1], AL_REFERENCE_DISTANCE, currrad * 1.05);\
-        alSourcef(alsources[1], AL_MAX_DISTANCE, currrad * (1.05 + 15));\
+        if (currrad > 0)\
+        {\
+            /* maybe optimize this by using flag like `srcsdisabled` idk */\
+            alSourcef(alsources[0], AL_GAIN, 1);\
+            alSourcef(alsources[1], AL_GAIN, 1);\
+            \
+            alSourcef(alsources[0], AL_SOURCE_RADIUS, currrad);\
+            alSourcef(alsources[0], AL_REFERENCE_DISTANCE, currrad * 1.05);\
+            alSourcef(alsources[0], AL_MAX_DISTANCE, currrad * (1.05 + 15));\
+            \
+            alSourcef(alsources[1], AL_SOURCE_RADIUS, currrad);\
+            alSourcef(alsources[1], AL_REFERENCE_DISTANCE, currrad * 1.05);\
+            alSourcef(alsources[1], AL_MAX_DISTANCE, currrad * (1.05 + 15));\
+        }\
+        else\
+        {\
+            alSourcef(alsources[0], AL_GAIN, 0);\
+            alSourcef(alsources[1], AL_GAIN, 0);\
+        }\
     }
 static inline void setscl(float scale)
 {
@@ -76,12 +88,10 @@ char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * re
     alSourcefv(alsources[0], AL_POSITION, pos);
     alSourcei(alsources[0], AL_BUFFER, albuffers[0]);
     alSourcei(alsources[0], AL_LOOPING, AL_TRUE);
-    alSourcef(alsources[0], AL_GAIN, 1);
 
     alSourcefv(alsources[1], AL_POSITION, pos);
     alSourcei(alsources[1], AL_BUFFER, albuffers[1]);
     alSourcei(alsources[1], AL_LOOPING, AL_FALSE);
-    alSourcef(alsources[1], AL_GAIN, 1);
 
     UPDATEOALSOURCESPROPS(COREBALL_RADIUS * scale);
     alSourcePlay(alsources[0]);
