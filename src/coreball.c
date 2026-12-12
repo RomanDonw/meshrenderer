@@ -280,15 +280,15 @@ static const shadersourcepair coreshaders =
 
     "void main(void)\n"
     "{\n"
-        "wpos = lpos * vec3(sscale) + scenter;\n"
+        "wpos = lpos * sscale + scenter;\n"
         "ppos = proj * view * vec4(wpos, 1);\n"
         "gl_Position = ppos;\n"
         "uv = luv;\n"
         "norm = lnorm;\n"
 
-        "pnorm = (view * vec4(lnorm, 0)).xyz;\n"
-        "refractxyw = vec3((ppos.xy + vec2(ppos.w)) * 0.5, ppos.w);\n"
-        "eyevec = campos - wpos;\n"
+        "pnorm = normalize((view * vec4(lnorm, 0)).xyz);\n"
+        "refractxyw = vec3((ppos.xy + ppos.w) * 0.5, ppos.w);\n"
+        "eyevec = normalize(campos - wpos);\n"
     "}",
 
     // ========================================
@@ -373,17 +373,17 @@ static const shadersourcepair coreshaders =
 
         "vec3 t_wnorm = normalize(wpos - scenter);\n"
         "vec3 t_abswnorm = abs(t_wnorm);\n"
-        "t_wnorm = vec3(0.5) * (t_wnorm + vec3(1));\n"
+        "t_wnorm = (t_wnorm + 1) * 0.5;\n"
 
         "vec2 flowuv = t_abswnorm.z * texture(texflow, t_wnorm.xy).xy +\n"
             "t_abswnorm.y * texture(texflow, t_wnorm.xz).xy +\n"
             "t_abswnorm.x * texture(texflow, t_wnorm.yz).xy + flowoffset;\n"
 
         "vec4 rawtexnorm = texture(texnormal, flowuv);\n"
-        "vec3 tgnorm = rawtexnorm.xyz * vec3(2) - vec3(1);\n"
+        "vec3 tgnorm = rawtexnorm.xyz * 2 - 1;\n"
 
-        "vec2 refractuv_nw = refractxyw.xy * vec2(1 / refractxyw.z);\n"
-        "vec2 refractuv = tgnorm.xy * vec2(rawtexnorm.a * refractscale * nlents);\n"
+        "vec2 refractuv_nw = refractxyw.xy / refractxyw.z;\n"
+        "vec2 refractuv = tgnorm.xy * rawtexnorm.a * refractscale * nlents;\n"
         "vec2 t_offset = refractuv;\n"
         "refractuv += refractuv_nw;\n"
 
