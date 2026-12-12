@@ -186,12 +186,13 @@ void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat
     setscl(sscale * (1 + sinf(powf(1 - fractf(time / COREBALL_HIT_DURATION), 10 / 3) * PI) * 0.5));
 
     {
-        static float nexthittime = 0;
-        if (time >= nexthittime)
+        static size_t currcycle = ~0;
+        const size_t nowcycle = (size_t)maxf(0, floorf(time / COREBALL_HIT_DURATION));
+        if (nowcycle != currcycle)
         {
             alSourceRewind(alsources[1]);
             alSourcePlay(alsources[1]);
-            nexthittime = time + COREBALL_HIT_DURATION;
+            currcycle = nowcycle;
         }
     }
 
