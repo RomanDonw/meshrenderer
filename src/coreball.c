@@ -31,33 +31,8 @@ static struct
 } textures;
 static ALuint albuffers[2] = {0}, alsources[2];
 
-#define UPDATEOALSOURCESPROPS(currrad) \
-    {\
-        if (currrad > 0)\
-        {\
-            /* maybe optimize this by using flag like `srcsdisabled` idk */\
-            alSourcef(alsources[0], AL_GAIN, 1);\
-            alSourcef(alsources[1], AL_GAIN, 1);\
-            \
-            alSourcef(alsources[0], AL_SOURCE_RADIUS, currrad);\
-            alSourcef(alsources[0], AL_REFERENCE_DISTANCE, currrad * 1.05);\
-            alSourcef(alsources[0], AL_MAX_DISTANCE, currrad * (1.05 + 15));\
-            \
-            alSourcef(alsources[1], AL_SOURCE_RADIUS, currrad);\
-            alSourcef(alsources[1], AL_REFERENCE_DISTANCE, currrad * 1.05);\
-            alSourcef(alsources[1], AL_MAX_DISTANCE, currrad * (1.05 + 15));\
-        }\
-        else\
-        {\
-            alSourcef(alsources[0], AL_GAIN, 0);\
-            alSourcef(alsources[1], AL_GAIN, 0);\
-        }\
-    }
-static inline void setscl(float scale)
-{
-    glUniform1f(u_sscale, scale);
-    UPDATEOALSOURCESPROPS(COREBALL_RADIUS * scale);
-}
+static void updateOALsourcesradius(float currrad);
+static inline void setscl(float scale);
 
 char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * restrict sfxopts*/)
 {
@@ -93,7 +68,7 @@ char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * re
     alSourcei(alsources[1], AL_BUFFER, albuffers[1]);
     alSourcei(alsources[1], AL_LOOPING, AL_FALSE);
 
-    UPDATEOALSOURCESPROPS(COREBALL_RADIUS * scale);
+    updateOALsourcesradius(COREBALL_RADIUS * scale);
     alSourcePlay(alsources[0]);
 
     {
@@ -142,7 +117,6 @@ char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * re
     u_colortexvoffset = glGetUniformLocation(prog, "colortexvoffset");
 
     glUniform3fv(u_scenter, 1, pos);
-    glUniform1f(u_sscale, scale);
 
     glUniform1i(glGetUniformLocation(prog, "texcolor"), 0);
     glUniform1i(glGetUniformLocation(prog, "texflow"), 1);
@@ -253,6 +227,39 @@ void coreball_setscale(float scale)
     glUseProgram(prog);
     setscl(scale);
 }
+
+// ===============================================================================
+
+static void updateOALsourcesradius(float currrad)
+{
+    if (currrad > 0)
+    {
+        /* maybe optimize this by using flag like `srcsdisabled` idk */
+        alSourcef(alsources[0], AL_GAIN, 1);
+        alSourcef(alsources[1], AL_GAIN, 1);
+
+        alSourcef(alsources[0], AL_SOURCE_RADIUS, currrad);
+        alSourcef(alsources[0], AL_REFERENCE_DISTANCE, currrad * 1.05);
+        alSourcef(alsources[0], AL_MAX_DISTANCE, currrad * (1.05 + 15));
+
+        alSourcef(alsources[1], AL_SOURCE_RADIUS, currrad);
+        alSourcef(alsources[1], AL_REFERENCE_DISTANCE, currrad * 1.05);
+        alSourcef(alsources[1], AL_MAX_DISTANCE, currrad * (1.05 + 15));
+    }
+    else
+    {
+        alSourcef(alsources[0], AL_GAIN, 0);
+        alSourcef(alsources[1], AL_GAIN, 0);
+    }
+}
+
+static inline void setscl(float scale)
+{
+    glUniform1f(u_sscale, scale);
+    updateOALsourcesradius(COREBALL_RADIUS * scale);
+}
+
+// ===============================================================================
 
 static const shadersourcepair coreshaders =
 {
