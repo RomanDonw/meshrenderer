@@ -39,24 +39,24 @@ char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * re
     if (scale < 0) scale = 0;
     sscale = scale;
 
-    Mesh *mesh = loadmesh("res/coreball.mesh");
-    if (!mesh) { puts("failed loading mesh res/coreball.mesh"); return 1; }
+    Mesh *mesh = loadmesh("res/coreball/model.mesh");
+    if (!mesh) { puts("failed loading mesh res/coreball/model.mesh"); return 1; }
 
     glmesh = glmesh_frommesh(mesh);
     freemesh(mesh);
     if (!glmesh) { puts("failed generating coreball GLMesh from generic Mesh"); return 1; }
 
-    if (loadGLtexture(&textures.color, "res/core_color.png", false))
-    { puts("failed loading texture res/core_color.png"); goto errorquit_glmesh; }
-    if (loadGLtexture(&textures.flow, "res/core_flow.png", false))
-    { puts("failed loading texture res/core_flow.png"); goto errorquit_texture_color; }
-    if (loadGLtexture(&textures.normal, "res/core_normal.png", false))
-    { puts("failed loading texture res/core_normal.png"); goto errorquit_texture_flow; }
+    if (loadGLtexture(&textures.color, "res/coreball/color.png", false))
+    { puts("failed loading texture res/coreball/color.png"); goto errorquit_glmesh; }
+    if (loadGLtexture(&textures.flow, "res/coreball/flow.png", false))
+    { puts("failed loading texture res/coreball/flow.png"); goto errorquit_texture_color; }
+    if (loadGLtexture(&textures.normal, "res/coreball/normal.png", false))
+    { puts("failed loading texture res/coreball/normal.png"); goto errorquit_texture_flow; }
 
-    if (loadsound(albuffers, "res/core_ambient.opus"))
-    { puts("failed to load sound res/core_ambient.opus"); goto errorquit_textures; }
-    if (loadsound(albuffers + 1, "res/core_hit.opus"))
-    { puts("failed to load sound res/core_hit.opus"); goto errorquit_textures; }
+    if (loadsound(albuffers, "res/coreball/ambient.opus"))
+    { puts("failed to load sound res/coreball/ambient.opus"); goto errorquit_textures; }
+    if (loadsound(albuffers + 1, "res/coreball/hit.opus"))
+    { puts("failed to load sound res/coreball/hit.opus"); goto errorquit_textures; }
 
     alGenSources(2, alsources);
 

@@ -1,4 +1,3 @@
-/build
 !/build/
 /build/*
 
@@ -7,8 +6,7 @@
 
 !/build/res/c1a0e_3.mesh
 !/build/res/C3A2A_TRANS1.png
-!/build/res/coreball.mesh
-!/build/res/core_*.*
+!/build/res/coreball/
 
 /.vscode
 *.code-workspace
