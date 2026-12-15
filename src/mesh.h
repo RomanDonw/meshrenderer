@@ -1,3 +1,9 @@
+/*
+    This Source Code Form is subject to the terms of the Mozilla Public
+    License, v. 2.0. If a copy of the MPL was not distributed with this
+    file, You can obtain one at https://mozilla.org/MPL/2.0/.
+*/
+
 #ifndef MESH_H
 #define MESH_H
 
@@ -15,6 +21,7 @@ struct Surface
 
     vec3f *poss;
     vec2f *uvs;
+    vec3f *norms; // NULL if surface don't have normal vectors.
     size_t verticescount;
 
     tri *tris;

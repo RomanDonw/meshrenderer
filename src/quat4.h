@@ -1,3 +1,9 @@
+/*
+    This Source Code Form is subject to the terms of the Mozilla Public
+    License, v. 2.0. If a copy of the MPL was not distributed with this
+    file, You can obtain one at https://mozilla.org/MPL/2.0/.
+*/
+
 #ifndef QUAT4_H
 #define QUAT4_H
 
@@ -86,7 +92,7 @@ static inline void quat4f_mulv(float * restrict outvec3, const float * restrict 
     vec3f_cross(outvec3, quat + 1, t);
     vec3f_muls2(t, *quat);
     vec3f_add2(outvec3, t);
-    
+
     vec3f_add2(outvec3, invec3);
 }
 

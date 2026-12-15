@@ -1,3 +1,9 @@
+/*
+    This Source Code Form is subject to the terms of the Mozilla Public
+    License, v. 2.0. If a copy of the MPL was not distributed with this
+    file, You can obtain one at https://mozilla.org/MPL/2.0/.
+*/
+
 #include "mat4.h"
 
 #include <math.h>
@@ -104,7 +110,7 @@ void mat4f_lookat(float * restrict mat, const float * restrict pos3, const float
 void mat4f_perspective(mat4f mat, float halfFOVy, float aspectratio, float near, float far)
 {
     mat4f_zero(mat);
-    
+
     float tanfov = tanf(halfFOVy);
     float delta = far - near;
     mat[0] = 1 / (aspectratio * tanfov);

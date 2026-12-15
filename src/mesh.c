@@ -1,8 +1,15 @@
+/*
+    This Source Code Form is subject to the terms of the Mozilla Public
+    License, v. 2.0. If a copy of the MPL was not distributed with this
+    file, You can obtain one at https://mozilla.org/MPL/2.0/.
+*/
+
 #include "mesh.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 Mesh *loadmesh(const char *file)
 {
@@ -13,10 +20,13 @@ Mesh *loadmesh(const char *file)
     if (fread(sig, sizeof(sig), 1, f) < 1) goto errorquit_afteropenfile;
     if (memcmp(sig, "MESH", 4)) goto errorquit_afteropenfile;
 
+    bool usenorms;
     uint16_t ver;
     if (fread(&ver, sizeof(ver), 1, f) < 1) goto errorquit_afteropenfile;
-    if (ver != 1) goto errorquit_afteropenfile;
-    
+    if (ver == 2) usenorms = true;
+    else if (ver == 1) usenorms = false;
+    else goto errorquit_afteropenfile;
+
     uint16_t surfcountminusone;
     if (fread(&surfcountminusone, sizeof(surfcountminusone), 1, f) < 1) goto errorquit_afteropenfile;
 
@@ -24,8 +34,10 @@ Mesh *loadmesh(const char *file)
 
     Mesh *ret = malloc(sizeof(Mesh));
     if (!ret) goto errorquit_afteropenfile;
-    memset(ret, 0, sizeof(Mesh));
-    
+    ret->surfacescount = 0;
+
+    if (!(ret->surfaces = malloc(((size_t)surfcountminusone + 1) * sizeof(Surface)))) goto errorquit_afterallocmesh;
+
     for (; ret->surfacescount < (size_t)surfcountminusone + 1; ret->surfacescount++)
     {
         uint8_t namesize;
@@ -49,7 +61,18 @@ Mesh *loadmesh(const char *file)
         vec2f *uvs = malloc(objscount * sizeof(vec2f));
         if (!uvs) goto errorquit_afterallocposs;
 
-        for (size_t i = 0; i < objscount; i++)
+        vec3f *norms = NULL;
+        if (usenorms)
+        {
+            if (!(norms = malloc(objscount * sizeof(vec3f)))) goto errorquit_afterallocuvs;
+            for (size_t i = 0; i < objscount; i++)
+            {
+                if (fread(poss + i, sizeof(vec3f), 1, f) < 1 ||
+                    fread(uvs + i, sizeof(vec2f), 1, f) < 1 ||
+                    fread(norms + i, sizeof(vec3f), 1, f) < 1) goto errorquit_afterallocnorms;
+            }
+        }
+        else for (size_t i = 0; i < objscount; i++)
         {
             if (fread(poss + i, sizeof(vec3f), 1, f) < 1 ||
                 fread(uvs + i, sizeof(vec2f), 1, f) < 1) goto errorquit_afterallocuvs;
@@ -60,20 +83,14 @@ Mesh *loadmesh(const char *file)
         size_t triscount;
         {
             uint32_t triscountminusone;
-            if (fread(&triscountminusone, sizeof(triscountminusone), 1, f) < 1) goto errorquit_afterallocuvs;
+            if (fread(&triscountminusone, sizeof(triscountminusone), 1, f) < 1) goto errorquit_afterallocnorms;
             triscount = (size_t)triscountminusone + 1;
         }
-        
+
         tri *tris = malloc(triscount * sizeof(tri));
-        if (!tris) goto errorquit_afterallocuvs;
+        if (!tris) goto errorquit_afterallocnorms;
 
         for (size_t i = 0; i < triscount; i++) if (fread(tris + i, sizeof(tri), 1, f) < 1) goto errorquit_afteralloctris;
-
-        {
-            void *newptr = realloc(ret->surfaces, (ret->surfacescount + 1) * sizeof(Surface));
-            if (!newptr) goto errorquit_afteralloctris;
-            ret->surfaces = newptr;
-        }
 
         // ================================
 
@@ -82,6 +99,7 @@ Mesh *loadmesh(const char *file)
         s->namesize = namesize;
         s->poss = poss;
         s->uvs = uvs;
+        s->norms = norms;
         s->tris = tris;
         s->verticescount = objscount;
         s->triscount = triscount;
@@ -90,6 +108,8 @@ Mesh *loadmesh(const char *file)
         // ================================
         errorquit_afteralloctris:
             free(tris);
+        errorquit_afterallocnorms:
+            free(norms);
         errorquit_afterallocuvs:
             free(uvs);
         errorquit_afterallocposs:
@@ -119,7 +139,7 @@ void freemesh(Mesh *mesh)
         free(mesh->surfaces[i].uvs);
         free(mesh->surfaces[i].tris);
     }
-    
+
     free(mesh->surfaces);
     free(mesh);
 }
