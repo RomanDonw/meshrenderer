@@ -227,3 +227,28 @@ const shadersourcepair copyfbshaders =
         "FragmentColor = texture(screen, uv);\n"
     "}"
 };
+
+const shadersourcepair cubeshaders =
+{
+    .vertex = ""
+    "#version 330 core\n"
+
+    "layout (location = 0) in vec3 pos;\n"
+
+    "uniform mat4 proj, view, model;\n"
+
+    "void main(void)\n"
+    "{\n"
+        "gl_Position = proj * view * model * vec4(pos, 1);\n"
+    "}",
+
+    .fragment = ""
+    "#version 330 core\n"
+
+    "out vec4 FragmentColor;\n"
+
+    "void main(void)\n"
+    "{\n"
+        "FragmentColor = vec4(1);\n"
+    "}"
+};

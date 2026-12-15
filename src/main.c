@@ -36,8 +36,8 @@ static const char *memallocfailstr = "memory allocation failed";
 static unsigned int fbfixedwidth = 0, fbfixedheight = 0;
 static Framebuffer fbs[3] = {0};
 
-static GLint u_proj = -1, modelprog = 0, u_ppe2_ilenabled = -1;
-static unsigned int winwidth = 1, winheight = 1, ppe2prog = 0;
+static GLint u_proj = -1, modelprog = 0, u_ppe2_ilenabled = -1, u_cube_proj = -1;
+static unsigned int winwidth = 1, winheight = 1, ppe2prog = 0, cubeprog = 0;
 static void onresize(GLFWwindow *window, int width, int height)
 {
     winwidth = width > 0 ? width : 1;
@@ -45,10 +45,14 @@ static void onresize(GLFWwindow *window, int width, int height)
 
     if (u_proj >= 0 && modelprog)
     {
-        glUseProgram(modelprog);
         mat4f projm;
         mat4f_perspective(projm, RAD(45), (float)winwidth / (float)winheight, 0.01, 1000);
+
+        glUseProgram(modelprog);
         glUniformMatrix4fv(u_proj, 1, GL_TRUE, projm);
+
+        glUseProgram(cubeprog);
+        glUniformMatrix4fv(u_cube_proj, 1, GL_TRUE, projm);
 
         coreball_updateprojmat(projm);
     }
@@ -268,7 +272,7 @@ int main(int argc, char *argv[])
 
     if (gldebug) { glEnable(GL_DEBUG_OUTPUT); glDebugMessageCallback(onGLdebug, NULL); }
 
-    GLint u_view, u_ppe1_time, u_ppe2_time, u_ppe2_framerate, u_ppe2_frameindex;
+    GLint u_view, u_ppe1_time, u_ppe2_time, u_ppe2_framerate, u_ppe2_frameindex, u_cube_view, u_cube_model;
     GLuint ppe1prog, copyfbprog;
     {
         char *log;
@@ -428,6 +432,43 @@ int main(int argc, char *argv[])
 
             glUniform1i(glGetUniformLocation(copyfbprog, "screen"), 0);
         }
+
+        // ==========================================================================================
+
+        if (genshader(&vs, GL_VERTEX_SHADER, cubeshaders.vertex, &log))
+        {
+            if (log) { printf("failed compiling vertex shader for cube's shader program:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+        if (genshader(&fs, GL_FRAGMENT_SHADER, cubeshaders.fragment, &log))
+        {
+            if (log) { printf("failed compiling fragment shader for cube's shader program:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+
+        cubeprog = glCreateProgram();
+        glAttachShader(cubeprog, vs);
+        glAttachShader(cubeprog, fs);
+        if (linkprogram(cubeprog, &log))
+        {
+            if (log) { printf("failed linking shader program for cube's shader program:\n%s\n", log); free(log); }
+            else puts(memallocfailstr);
+            goto errorquit_glfw;
+        }
+        glDetachShader(cubeprog, vs);
+        glDetachShader(cubeprog, fs);
+        glDeleteShader(vs);
+        glDeleteShader(fs);
+
+        // ===========================
+
+        glUseProgram(cubeprog);
+
+        u_cube_proj = glGetUniformLocation(cubeprog, "proj");
+        u_cube_view = glGetUniformLocation(cubeprog, "view");
+        u_cube_model = glGetUniformLocation(cubeprog, "model");
     }
 
     // ==========================================================================================
@@ -476,6 +517,18 @@ int main(int argc, char *argv[])
     {
         puts("failed loading texture res/C3A2A_TRANS1.png");
         goto errorquit_maptextures;
+    }
+
+    // ==========================================================================================
+
+    GLMesh *cube;
+    {
+        Mesh *mesh = loadmesh("res/cube.mesh");
+        if (!mesh) { puts("failed loading mesh res/cube.mesh"); goto errorquit_maptextures; }
+
+        cube = glmesh_frommesh(mesh);
+        freemesh(mesh);
+        if (!cube) { puts("failed converting generic mesh data to OpenGL mesh 'object'"); goto errorquit_maptextures; }
     }
 
     // ==========================================================================================
@@ -545,7 +598,7 @@ int main(int argc, char *argv[])
     // ==========================================================================================
 
     float *noisetexdata = malloc(noisetexwidth * noisetexheight * sizeof(float));
-    if (!noisetexdata) { puts(memallocfailstr); goto errorquit_maptextures; }
+    if (!noisetexdata) { puts(memallocfailstr); goto errorquit_loadcubemesh; }
 
     GLuint noisetex;
     glGenTextures(1, &noisetex);
@@ -757,12 +810,29 @@ int main(int argc, char *argv[])
         }
 
         {
-            static vec3f mdlpos = {0};
-            static quat4f mdlrot = {0};
+            static vec3f mdlpos = {-10, 0, 0};
+            static quat4f mdlrot = {0};//{SQRT2 / 4, 0, SQRT2 / 2, 0};
             static vec3f mdlscl = {1, 1, 1};
-            
-            
+            quat4f_rotate(mdlrot, (const vec3f){0, 1, 0}, RAD(45));
+
+            glEnable(GL_CULL_FACE);
+            glUseProgram(cubeprog);
+            glUniformMatrix4fv(u_cube_view, 1, GL_TRUE, view);
+
+            {
+                mat4f mdl;
+                quat4f_toTRSmat(mdl, mdlpos, mdlrot, mdlscl);
+                glUniformMatrix4fv(u_cube_model, 1, GL_TRUE, mdl);
+            }
+
+            for (size_t i = 0; i < cube->surfacescount; i++)
+            {
+                glBindVertexArray(cube->surfaces[i].VAO);
+                glDrawElements(GL_TRIANGLES, cube->surfaces[i].triscount * 3, GL_UNSIGNED_INT, NULL);
+            }
         }
+
+        // ==========================================================================================
 
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbs[1].fb);
         glBlitFramebuffer(0, 0, fbfixedwidth ? fbfixedwidth : winwidth, fbfixedheight ? fbfixedheight : winheight,
@@ -784,7 +854,6 @@ int main(int argc, char *argv[])
 
         // ==========================================================================================
 
-        glEnable(GL_CULL_FACE);
         glDisable(GL_DEPTH_TEST);
         glBindVertexArray(ndcquad.VAO);
 
@@ -870,6 +939,8 @@ int main(int argc, char *argv[])
         alcCloseDevice(aldev);
     errorquit_afterallocnoisetexdata: // old naming, yeah.
         free(noisetexdata);
+    errorquit_loadcubemesh:
+        glmesh_free(cube);
     errorquit_maptextures:
         free(texs);
     errorquit_glmesh:

@@ -13,6 +13,7 @@
 #include <math.h>
 
 #define PI 3.14159265358979323846
+#define SQRT2 1.14121356237309504880
 #define RAD(x) (((x) / 180.0) * PI)
 #define GLPRINTERROR() (printf("OpenGL error %u at %llu:%s in function %s\n", glGetError(), __LINE__, __FILE__, __func__))
 
