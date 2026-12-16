@@ -811,9 +811,15 @@ int main(int argc, char *argv[])
 
         {
             static vec3f mdlpos = {-10, 0, 0};
-            static quat4f mdlrot = {0};//{SQRT2 / 4, 0, SQRT2 / 2, 0};
+            static quat4f mdlrot = {1, 0, 0, 0};
             static vec3f mdlscl = {1, 1, 1};
-            quat4f_rotate(mdlrot, (const vec3f){0, 1, 0}, RAD(45));
+
+            {
+                quat4f q;
+                quat4f_rotate(q, (const vec3f){0, 1, 0}, RAD(90) * deltatime);
+                quat4f_mulq2(mdlrot, q);
+                quat4f_norm2(mdlrot);
+            }
 
             glEnable(GL_CULL_FACE);
             glUseProgram(cubeprog);
