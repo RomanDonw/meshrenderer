@@ -513,9 +513,9 @@ int main(int argc, char *argv[])
     }
 
     GLuint tex;
-    if (loadGLtexture(&tex, "res/C3A2A_TRANS1.png", usemipmaps))
+    if (loadGLtexture(&tex, "res/generic/C3A2A_TRANS1.png", usemipmaps))
     {
-        puts("failed loading texture res/C3A2A_TRANS1.png");
+        puts("failed loading texture res/generic/C3A2A_TRANS1.png");
         goto errorquit_maptextures;
     }
 
@@ -523,8 +523,8 @@ int main(int argc, char *argv[])
 
     GLMesh *cube;
     {
-        Mesh *mesh = loadmesh("res/cube.mesh");
-        if (!mesh) { puts("failed loading mesh res/cube.mesh"); goto errorquit_maptextures; }
+        Mesh *mesh = loadmesh("res/generic/cube.mesh");
+        if (!mesh) { puts("failed loading mesh res/generic/cube.mesh"); goto errorquit_maptextures; }
 
         cube = glmesh_frommesh(mesh);
         freemesh(mesh);

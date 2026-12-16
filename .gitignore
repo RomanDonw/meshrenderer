@@ -4,10 +4,9 @@
 !/build/res/
 /build/res/*
 
-!/build/res/c1a0e_3.mesh
-!/build/res/C3A2A_TRANS1.png
+!/build/res/generic/
 !/build/res/coreball/
-!/build/res/cube.mesh
+!/build/res/maps/
 
 /.vscode
 *.code-workspace
