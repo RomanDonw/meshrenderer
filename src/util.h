@@ -32,7 +32,18 @@ static inline float fractf(float in) { return in - floorf(in); }
 char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log);
 char linkprogram(GLuint program, char ** restrict log);
 char loadGLtexture(GLuint *texture, const char *file, bool genmipmap);
-char loadsound(ALuint * restrict buffer, const char *path); // can load only mono for now!
+
+enum loadsound_mode
+{
+    LOADSOUND_MODE_STRICT_RAW_MONO = 0,
+    LOADSOUND_MODE_STRICT_NORMALIZED_MONO = 1,
+    LOADSOUND_MODE_MIXED_NORMALIZED_MONO = 2,
+    LOADSOUND_MODE_STRICT_RAW_STEREO = 3,
+    LOADSOUND_MODE_STRICT_SEPARATED_NORMALIZED_STEREO = 4,
+    LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO = 5,
+} typedef loadsound_mode_t;
+
+char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_t mode); // can load only mono for now!
 
 struct Framebuffer
 {

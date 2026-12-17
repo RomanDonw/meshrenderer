@@ -10,6 +10,7 @@
 #include <stb_image.h>
 #include <sndfile.h>
 #include <alext.h>
+#include <math.h>
 
 char genshader(GLuint * restrict shader, GLenum type, const char *source, char ** restrict log)
 {
@@ -83,22 +84,79 @@ char loadGLtexture(GLuint *texture, const char *file, bool genmipmap)
     return 0;
 }
 
-char loadsound(ALuint * restrict buffer, const char *path)
+// TODO: add checking and, if required, channel remapping for stereo.
+char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_t mode)
 {
     SF_INFO info;
     SNDFILE *f = sf_open(path, SFM_READ, &info);
     if (!f) return 1;
-    if (info.channels != 1) goto errorquit_openfile;
+    if (
+        info.channels <= 0 && info.frames <= 0 ||
+        (mode == LOADSOUND_MODE_STRICT_RAW_MONO || mode == LOADSOUND_MODE_STRICT_NORMALIZED_MONO)
+            && info.channels != 1 ||
+        (mode >= LOADSOUND_MODE_STRICT_RAW_STEREO && mode <= LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO)
+            && info.channels > 2
+    ) goto errorquit_openfile;
 
-    const size_t size = info.frames * sizeof(float);
-    float *data = malloc(size);
+    float *data = malloc(info.frames * info.channels * sizeof(float));
     if (!data) goto errorquit_openfile;
 
     sf_readf_float(f, data, info.frames);
 
+    ALenum fmt;
+    unsigned char outchcount;
+    if (info.channels == 2) { fmt = AL_FORMAT_STEREO_FLOAT32; outchcount = 2; }
+    else { fmt = AL_FORMAT_MONO_FLOAT32; outchcount = 1; }
+    {
+        float max = -1, max2 = -1;
+        switch (mode)
+        {
+            case LOADSOUND_MODE_STRICT_NORMALIZED_MONO:
+                for (size_t i = 0; i < info.frames; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
+                if (max <= 0) max = 1;
+                for (size_t i = 0; i < info.frames; i++)
+                { data[i] /= max; data[i] = clampf(data[i], -1, 1); }
+                break;
+
+            case LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO:
+                for (size_t i = 0; i < ((size_t)info.frames) * 2; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
+                if (max <= 0) max = 1;
+                for (size_t i = 0; i < ((size_t)info.frames) * 2; i++)
+                { data[i] /= max; data[i] = clampf(data[i], -1, 1); }
+                break;
+
+            case LOADSOUND_MODE_STRICT_SEPARATED_NORMALIZED_STEREO:
+                for (size_t i = 0; i < ((size_t)info.frames) * 2;)
+                {
+                    if (fabsf(data[i]) > max) max = fabsf(data[i]);
+                    ++i;
+                    if (fabsf(data[i]) > max2) max2 = fabsf(data[i]);
+                    ++i;
+                }
+                if (max <= 0) max = 1;
+                if (max2 <= 0) max2 = 1;
+                for (size_t i = 0; i < ((size_t)info.frames) * 2;)
+                {
+                    data[i] /= max;
+                    data[i] = clampf(data[i], -1, 1);
+                    ++i;
+                    data[i] /= max2;
+                    data[i] = clampf(data[i], -1, 1);
+                    ++i;
+                }
+                break;
+
+            case LOADSOUND_MODE_MIXED_NORMALIZED_MONO:
+                goto errorquit_allocmem;
+
+            default:
+                break;
+        }
+    }
+
     ALuint ret;
     alGenBuffers(1, &ret);
-    alBufferData(ret, AL_FORMAT_MONO_FLOAT32, data, size, info.samplerate);
+    alBufferData(ret, fmt, data, info.frames * outchcount * sizeof(float), info.samplerate);
     
     free(data);
     sf_close(f);
