@@ -787,11 +787,14 @@ int main(int argc, char *argv[])
 
             {
                 quat4f q;
+                quat4f_rotate(q, (const vec3f){1, 0, 0}, RAD(22.5) * deltatime);
+                quat4f_mulq2(mdlrot, q);
                 quat4f_rotate(q, (const vec3f){0, 1, 0}, RAD(90) * deltatime);
                 quat4f_mulq2(mdlrot, q);
                 quat4f_norm2(mdlrot);
             }
 
+            glCullFace(GL_FRONT);
             glEnable(GL_CULL_FACE);
             glUseProgram(cubeprog);
             glUniformMatrix4fv(u_cube_view, 1, GL_TRUE, view);
@@ -832,6 +835,7 @@ int main(int argc, char *argv[])
         // ==========================================================================================
 
         glDisable(GL_DEPTH_TEST);
+        glCullFace(GL_BACK);
         glBindVertexArray(ndcquad.VAO);
 
         if (!posteffects)

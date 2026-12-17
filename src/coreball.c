@@ -189,8 +189,8 @@ void coreball_render(GLuint fbtexture, const vec3f campos, float time, const mat
     }
 
     // ===================
-    oldusecullface ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE);
     glCullFace(oldcullfacemode);
+    oldusecullface ? glEnable(GL_CULL_FACE) : glDisable(GL_CULL_FACE);
 }
 
 void coreball_quit(void)
