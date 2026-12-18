@@ -95,18 +95,17 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_t mode
         (mode == LOADSOUND_MODE_STRICT_RAW_MONO || mode == LOADSOUND_MODE_STRICT_NORMALIZED_MONO)
             && info.channels != 1 ||
         (mode >= LOADSOUND_MODE_STRICT_RAW_STEREO && mode <= LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO)
-            && info.channels > 2
-    ) goto errorquit_openfile;
+            && info.channels != 2
+    ) { sf_close(f); return 1; }
 
     float *data = malloc(info.frames * info.channels * sizeof(float));
-    if (!data) goto errorquit_openfile;
+    if (!data) { sf_close(f); return 1; }
 
     sf_readf_float(f, data, info.frames);
+    sf_close(f);
 
     ALenum fmt;
-    unsigned char outchcount;
-    if (info.channels == 2) { fmt = AL_FORMAT_STEREO_FLOAT32; outchcount = 2; }
-    else { fmt = AL_FORMAT_MONO_FLOAT32; outchcount = 1; }
+    unsigned char chs;
     {
         float max = -1, max2 = -1;
         switch (mode)
@@ -116,13 +115,38 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_t mode
                 if (max <= 0) max = 1;
                 for (size_t i = 0; i < info.frames; i++)
                 { data[i] /= max; data[i] = clampf(data[i], -1, 1); }
+
+            case LOADSOUND_MODE_STRICT_RAW_MONO:
+                fmt = AL_FORMAT_MONO_FLOAT32;
+                chs = 1;
                 break;
 
-            case LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO:
-                for (size_t i = 0; i < ((size_t)info.frames) * 2; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
-                if (max <= 0) max = 1;
-                for (size_t i = 0; i < ((size_t)info.frames) * 2; i++)
-                { data[i] /= max; data[i] = clampf(data[i], -1, 1); }
+            case LOADSOUND_MODE_MIXED_RAW_MONO:
+                if (info.channels != 1) for (size_t i = 0; i < info.frames; i++)
+                {
+                    float sum = 0;
+                    const size_t framebeginidx = i * (size_t)info.channels;
+                    for (size_t j = 0; j < info.channels; j++) sum += data[framebeginidx + j];
+                    data[i] = clampf(sum / (float)info.channels, -1, 1);
+                }
+                fmt = AL_FORMAT_MONO_FLOAT32;
+                chs = 1;
+                break;
+
+            case LOADSOUND_MODE_MIXED_NORMALIZED_MONO:
+                for (size_t i = 0; i < info.frames; i++)
+                {
+                    float sum = 0;
+                    const size_t framebeginidx = i * (size_t)info.channels;
+                    for (size_t j = 0; j < info.channels; j++) sum += data[framebeginidx + j];
+                    sum /= (float)info.channels;
+                    if (fabsf(sum) > max) max = fabsf(sum);
+                    data[i] = sum;
+                }
+                if (max > 0) max = 1;
+                for (size_t i = 0; i < info.frames; i++) data[i] /= max;
+                fmt = AL_FORMAT_MONO_FLOAT32;
+                chs = 1;
                 break;
 
             case LOADSOUND_MODE_STRICT_SEPARATED_NORMALIZED_STEREO:
@@ -144,31 +168,33 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_t mode
                     data[i] = clampf(data[i], -1, 1);
                     ++i;
                 }
+
+            case LOADSOUND_MODE_STRICT_RAW_STEREO:
+                fmt = AL_FORMAT_STEREO_FLOAT32;
+                chs = 2;
                 break;
 
-            case LOADSOUND_MODE_MIXED_NORMALIZED_MONO:
-                goto errorquit_allocmem;
+            case LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO:
+                for (size_t i = 0; i < ((size_t)info.frames) * 2; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
+                if (max <= 0) max = 1;
+                for (size_t i = 0; i < ((size_t)info.frames) * 2; i++)
+                { data[i] = clampf(data[i] / max, -1, 1); }
+                fmt = AL_FORMAT_STEREO_FLOAT32;
+                chs = 2;
+                break;
 
             default:
-                break;
+                free(data);
+                return 1;
         }
     }
 
     ALuint ret;
     alGenBuffers(1, &ret);
-    alBufferData(ret, fmt, data, info.frames * outchcount * sizeof(float), info.samplerate);
-    
+    alBufferData(ret, fmt, data, info.frames * chs * sizeof(float), info.samplerate);
     free(data);
-    sf_close(f);
-
     *buffer = ret;
     return 0;
-
-    errorquit_allocmem:
-        free(data);
-    errorquit_openfile:
-        sf_close(f);
-    return 1;
 }
 
 void fb_init(Framebuffer * restrict fb, unsigned int width, unsigned int height, bool depthrendbuff, unsigned int MSAAsamples)
