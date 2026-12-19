@@ -85,20 +85,15 @@ char loadGLtexture(GLuint *texture, const char *file, bool genmipmap)
 }
 
 // TODO: add checking and, if required, channel remapping for stereo.
-char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_t mode)
+char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode)
 {
     SF_INFO info;
     SNDFILE *f = sf_open(path, SFM_READ, &info);
     if (!f) return 1;
-    if (
-        info.channels <= 0 && info.frames <= 0 ||
-        (mode == LOADSOUND_MODE_STRICT_RAW_MONO || mode == LOADSOUND_MODE_STRICT_NORMALIZED_MONO)
-            && info.channels != 1 ||
-        (mode >= LOADSOUND_MODE_STRICT_RAW_STEREO && mode <= LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO)
-            && info.channels != 2
-    ) { sf_close(f); return 1; }
+    if (info.channels <= 0 || info.frames <= 0 || (mode & 2 && info.channels != mode & 1 + 1) || (mode & 1 && ))
+    { sf_close(f); return 1; }
 
-    float *data = malloc(info.frames * info.channels * sizeof(float));
+    float *data = malloc(info.frames * (info.channels ) * sizeof(float));
     if (!data) { sf_close(f); return 1; }
 
     sf_readf_float(f, data, info.frames);

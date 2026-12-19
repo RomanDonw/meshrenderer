@@ -35,16 +35,35 @@ char loadGLtexture(GLuint *texture, const char *file, bool genmipmap);
 
 enum loadsound_mode
 {
-    LOADSOUND_MODE_STRICT_RAW_MONO,
-    LOADSOUND_MODE_STRICT_NORMALIZED_MONO,
-    LOADSOUND_MODE_MIXED_RAW_MONO,
-    LOADSOUND_MODE_MIXED_NORMALIZED_MONO,
-    LOADSOUND_MODE_STRICT_RAW_STEREO,
-    LOADSOUND_MODE_STRICT_SEPARATED_NORMALIZED_STEREO,
-    LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO
+    LOADSOUND_MODE_STRICT_RAW_MONO = 0,
+    LOADSOUND_MODE_STRICT_NORMALIZED_MONO = 1,
+    LOADSOUND_MODE_MIXED_RAW_MONO = 2,
+    LOADSOUND_MODE_MIXED_NORMALIZED_MONO = 3,
+    LOADSOUND_MODE_STRICT_RAW_STEREO = 4,
+    LOADSOUND_MODE_STRICT_SEPARATED_NORMALIZED_STEREO = 5,
+    LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO = 6
 } typedef loadsound_mode_t;
 
-char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_t mode); // can load only mono for now!
+typedef unsigned char loadsound_flags_t;
+
+#if 0
+#define LSF_MONO 0
+#define LSF_STEREO 1
+
+#define LSF_MONO_MIXED_STRICT_BIT 2
+#define LSF_MONO_STRICT_FLAG 0
+#define LSF_MONO_MIXED_FLAG 2
+
+#define LSF_MONO_RAW_NORMALIZED_BIT
+#define LSF_MONO_RAW 0
+#define LSF_MONO_NORMALIZED 4
+
+#define LSF_STEREO_RAW 0
+#define LSF_STEREO_SEPARATED_NORMALIZED 2
+#define LSF_STEREO_WHOLE_NORMALIZED 4
+#endif
+
+char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode);
 
 struct Framebuffer
 {
