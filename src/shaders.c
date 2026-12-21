@@ -100,7 +100,7 @@ const shadersourcepair ppe1shaders =
 
     "void main(void)\n"
     "{\n"
-        "float linesz = 0.01, padding = 0.5, speed = 1.0 / 2.0;\n"
+        "float linesz = 0.01, padding = 0.5, speed = 0.5;\n"
         "linesz = clamp(linesz, 0, 1);\n"
         "float dist = abs((fract(-time * speed) * (1 + (linesz + padding) * 2) - linesz - padding) - uv.y);\n"
         "float factor = min(linesz, dist) / linesz;\n"
@@ -116,6 +116,7 @@ const shadersourcepair ppe1shaders =
                 "vec3 elemcolor = texture(screen, uv + vec2(n4, n5) * 0.01 + vec2(ivec2(i, j) - ivec2(kernelcenter)) * kernelstep).rgb;\n"
                 "f3 += kernelmul[j * kernelsize.x + i] * elemcolor;\n"
             "}\n"
+        "f3 = pow(f3, vec3(3));\n"
         "vec4 f = vec4(mix(vec3(n0), clamp(f3 + vec3(n0) * whnoiselvl, 0, 1), factor), 1);\n"
 
         "float cy = dot(f.rgb, vec3(LUMA_R, LUMA_G, LUMA_B));\n"
