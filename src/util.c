@@ -84,6 +84,14 @@ char loadGLtexture(GLuint *texture, const char *file, bool genmipmap)
     return 0;
 }
 
+static inline void normmonoframes(float *data, size_t length)
+{
+    float max = -1;
+    for (size_t i = 0; i < length; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
+    if (max <= 0) max = 1;
+    for (size_t i = 0; i < length; i++) data[i] /= max;
+}
+
 // TODO: add checking and, if required, channel remapping for stereo.
 char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode)
 {
@@ -107,48 +115,34 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
     {
         if (info.channels == 1)
         {
-            if (mode & 12)
-            {
-                float max = -1;
-                for (size_t i = 0; i < info.frames; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
-                if (max <= 0) max = 1;
-                for (size_t i = 0; i < info.frames; i++) data[i] /= max;
-            }
+            if (mode & 12) normmonoframes(data, info.frames);
             size_t fidx = info.frames - 1;
             do { data[fidx * 2] = data[fidx * 2 + 1] = data[fidx]; } while (fidx--);
         }
-        else
+        else switch (mode & 12)
         {
-            switch (mode & 12)
+            case 4:
             {
-                case 4:
+                float max1 = -1, max2 = -1;
+                for (size_t i = 0; i < info.frames; i++)
                 {
-                    float max1 = -1, max2 = -1;
-                    for (size_t i = 0; i < info.frames; i++)
-                    {
-                        if (fabsf(data[i * 2]) > max1) max1 = fabsf(data[i * 2]);
-                        if (fabsf(data[i * 2 + 1]) > max2) max2 = fabsf(data[i * 2 + 1]);
-                    }
-                    if (max1 <= 0) max1 = 1;
-                    if (max2 <= 0) max2 = 1;
-                    for (size_t i = 0; i < info.frames; i++)
-                    { data[i * 2] /= max1; data[i * 2 + 1] /= max2; }
+                    if (fabsf(data[i * 2]) > max1) max1 = fabsf(data[i * 2]);
+                    if (fabsf(data[i * 2 + 1]) > max2) max2 = fabsf(data[i * 2 + 1]);
                 }
-                break;
-
-                case 8:
-                {
-                    float max = -1;
-                    for (size_t i = 0; i < info.frames * 2; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
-                    if (max <= 0) max = 1;
-                    for (size_t i = 0; i < info.frames * 2; i++) data[i] /= max;
-                }
-                break;
-
-                case 0:
-                default:
-                    break;
+                if (max1 <= 0) max1 = 1;
+                if (max2 <= 0) max2 = 1;
+                for (size_t i = 0; i < info.frames; i++)
+                { data[i * 2] /= max1; data[i * 2 + 1] /= max2; }
             }
+            break;
+
+            case 8:
+                normmonoframes(data, info.frames * 2);
+                break;
+
+            case 0:
+            default:
+                break;
         }
     }
     else
@@ -162,13 +156,7 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
                 data[f] = sum / (float)info.channels;
             }
         }
-        if (mode & 4)
-        {
-            float max = -1;
-            for (size_t i = 0; i < info.frames; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
-            if (max <= 0) max = 1;
-            for (size_t i = 0; i < info.frames; i++) data[i] /= max;
-        }
+        if (mode & 4) normmonoframes(data, info.frames);
     }
 
     #if 0
