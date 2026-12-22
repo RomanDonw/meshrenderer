@@ -87,18 +87,91 @@ char loadGLtexture(GLuint *texture, const char *file, bool genmipmap)
 // TODO: add checking and, if required, channel remapping for stereo.
 char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode)
 {
+    if (mode & 1 && mode & 12 == 12) return 1;
+
     SF_INFO info;
     SNDFILE *f = sf_open(path, SFM_READ, &info);
     if (!f) return 1;
-    if (info.channels <= 0 || info.frames <= 0 || (mode & 2 && info.channels != mode & 1 + 1) || (mode & 1 && ))
-    { sf_close(f); return 1; }
+    if (info.channels <= 0 || info.frames <= 0 || info.samplerate <= 0 ||
+        (!mode & 2 && info.channels != (mode & 1) + 1) ||
+        (mode & 1 && info.channels > 2)
+    ) { sf_close(f); return 1; }
 
-    float *data = malloc(info.frames * (info.channels ) * sizeof(float));
+    float *data = malloc(info.frames * (mode & 1 ? 2 : info.channels) * sizeof(float));
     if (!data) { sf_close(f); return 1; }
 
     sf_readf_float(f, data, info.frames);
     sf_close(f);
 
+    if (mode & 1)
+    {
+        if (info.channels == 1)
+        {
+            if (mode & 12)
+            {
+                float max = -1;
+                for (size_t i = 0; i < info.frames; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
+                if (max <= 0) max = 1;
+                for (size_t i = 0; i < info.frames; i++) data[i] /= max;
+            }
+            size_t fidx = info.frames - 1;
+            do { data[fidx * 2] = data[fidx * 2 + 1] = data[fidx]; } while (fidx--);
+        }
+        else
+        {
+            switch (mode & 12)
+            {
+                case 4:
+                {
+                    float max1 = -1, max2 = -1;
+                    for (size_t i = 0; i < info.frames; i++)
+                    {
+                        if (fabsf(data[i * 2]) > max1) max1 = fabsf(data[i * 2]);
+                        if (fabsf(data[i * 2 + 1]) > max2) max2 = fabsf(data[i * 2 + 1]);
+                    }
+                    if (max1 <= 0) max1 = 1;
+                    if (max2 <= 0) max2 = 1;
+                    for (size_t i = 0; i < info.frames; i++)
+                    { data[i * 2] /= max1; data[i * 2 + 1] /= max2; }
+                }
+                break;
+
+                case 8:
+                {
+                    float max = -1;
+                    for (size_t i = 0; i < info.frames * 2; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
+                    if (max <= 0) max = 1;
+                    for (size_t i = 0; i < info.frames * 2; i++) data[i] /= max;
+                }
+                break;
+
+                case 0:
+                default:
+                    break;
+            }
+        }
+    }
+    else
+    {
+        if (mode & 2)
+        {
+            for (size_t f = 0; f < info.frames; f++)
+            {
+                float sum = 0;
+                for (size_t c = 0; c < info.channels; c++) sum += data[f * info.channels + c];
+                data[f] = sum / (float)info.channels;
+            }
+        }
+        if (mode & 4)
+        {
+            float max = -1;
+            for (size_t i = 0; i < info.frames; i++) if (fabsf(data[i]) > max) max = fabsf(data[i]);
+            if (max <= 0) max = 1;
+            for (size_t i = 0; i < info.frames; i++) data[i] /= max;
+        }
+    }
+
+    #if 0
     ALenum fmt;
     unsigned char chs;
     {
@@ -183,10 +256,11 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
                 return 1;
         }
     }
+    #endif
 
     ALuint ret;
     alGenBuffers(1, &ret);
-    alBufferData(ret, fmt, data, info.frames * chs * sizeof(float), info.samplerate);
+    alBufferData(ret, mode & 1 ? AL_FORMAT_STEREO_FLOAT32 : AL_FORMAT_MONO_FLOAT32, data, info.frames * ((mode & 1) + 1) * sizeof(float), info.samplerate);
     free(data);
     *buffer = ret;
     return 0;
