@@ -117,7 +117,7 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
         {
             if (mode & 12) normmonoframes(data, info.frames);
             size_t fidx = info.frames - 1;
-            do { data[fidx * 2] = data[fidx * 2 + 1] = data[fidx]; } while (fidx--);
+            do { data[fidx << 1] = data[(fidx << 1) + 1] = data[fidx]; } while (fidx--);
         }
         else switch (mode & 12)
         {
@@ -126,18 +126,18 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
                 float max1 = -1, max2 = -1;
                 for (size_t i = 0; i < info.frames; i++)
                 {
-                    if (fabsf(data[i * 2]) > max1) max1 = fabsf(data[i * 2]);
-                    if (fabsf(data[i * 2 + 1]) > max2) max2 = fabsf(data[i * 2 + 1]);
+                    if (fabsf(data[i << 1]) > max1) max1 = fabsf(data[i << 1]);
+                    if (fabsf(data[(i << 1) + 1]) > max2) max2 = fabsf(data[(i << 1) + 1]);
                 }
                 if (max1 <= 0) max1 = 1;
                 if (max2 <= 0) max2 = 1;
                 for (size_t i = 0; i < info.frames; i++)
-                { data[i * 2] /= max1; data[i * 2 + 1] /= max2; }
+                { data[i << 1] /= max1; data[(i << 1) + 1] /= max2; }
             }
             break;
 
             case 8:
-                normmonoframes(data, info.frames * 2);
+                normmonoframes(data, ((size_t)info.frames) << 1);
                 break;
 
             case 0:
