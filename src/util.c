@@ -101,7 +101,7 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
     SNDFILE *f = sf_open(path, SFM_READ, &info);
     if (!f) return 1;
     if (info.channels <= 0 || info.frames <= 0 || info.samplerate <= 0 ||
-        (!mode & 2 && info.channels != (mode & 1) + 1) ||
+        (!(mode & 2) && info.channels != (mode & 1) + 1) ||
         (mode & 1 && info.channels > 2)
     ) goto sndferror;
 
