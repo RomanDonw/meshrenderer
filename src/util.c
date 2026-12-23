@@ -95,7 +95,7 @@ static inline void normmonoframes(float *data, size_t length)
 // TODO: add checking and, if required, channel remapping for stereo.
 char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode)
 {
-    if (mode & 1 && mode & 12 == 12) return 1;
+    if (!(~mode & 13)) return 1;
 
     SF_INFO info;
     SNDFILE *f = sf_open(path, SFM_READ, &info);
@@ -116,8 +116,8 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
         if (info.channels == 1)
         {
             if (mode & 12) normmonoframes(data, info.frames);
-            size_t fidx = info.frames - 1;
-            do { data[fidx << 1] = data[(fidx << 1) + 1] = data[fidx]; } while (fidx--);
+            size_t i = info.frames - 1;
+            do { data[i << 1] = data[(i << 1) + 1] = data[i]; } while (i--);
         }
         else switch (mode & 12)
         {
@@ -131,8 +131,7 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
                 }
                 if (max1 <= 0) max1 = 1;
                 if (max2 <= 0) max2 = 1;
-                for (size_t i = 0; i < info.frames; i++)
-                { data[i << 1] /= max1; data[(i << 1) + 1] /= max2; }
+                for (size_t i = 0; i < ((size_t)info.frames) << 1;) { data[i++] /= max1; data[i++] /= max2; }
             }
             break;
 
@@ -140,21 +139,17 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
                 normmonoframes(data, ((size_t)info.frames) << 1);
                 break;
 
-            case 0:
             default:
                 break;
         }
     }
     else
     {
-        if (mode & 2)
+        if (mode & 2 && info.channels > 1) for (size_t f = 0; f < info.frames; f++)
         {
-            for (size_t f = 0; f < info.frames; f++)
-            {
-                float sum = 0;
-                for (size_t c = 0; c < info.channels; c++) sum += data[f * info.channels + c];
-                data[f] = sum / (float)info.channels;
-            }
+            float sum = 0;
+            for (size_t c = 0; c < info.channels; c++) sum += data[f * info.channels + c];
+            data[f] = sum / (float)info.channels;
         }
         if (mode & 4) normmonoframes(data, info.frames);
     }
@@ -248,7 +243,8 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
 
     ALuint ret;
     alGenBuffers(1, &ret);
-    alBufferData(ret, mode & 1 ? AL_FORMAT_STEREO_FLOAT32 : AL_FORMAT_MONO_FLOAT32, data, info.frames * ((mode & 1) + 1) * sizeof(float), info.samplerate);
+    alBufferData(ret, mode & 1 ? AL_FORMAT_STEREO_FLOAT32 : AL_FORMAT_MONO_FLOAT32, data,
+        info.frames * ((mode & 1) + 1) * sizeof(float), info.samplerate);
     free(data);
     *buffer = ret;
     return 0;
