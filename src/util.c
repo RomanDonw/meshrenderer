@@ -95,34 +95,34 @@ static inline void normmonoframes(float *data, size_t length)
 // TODO: add checking and, if required, channel remapping for stereo.
 char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode)
 {
-    if (!(~mode & 13)) return 1;
+    if (!(~mode & (LSF_STEREO_NORMALIZATION_MODE_BITS | LSF_CHANNELS_STEREO))) return 1;
 
     SF_INFO info;
     SNDFILE *f = sf_open(path, SFM_READ, &info);
     if (!f) return 1;
     if (info.channels <= 0 || info.frames <= 0 || info.samplerate <= 0 ||
-        (!(mode & 2) && info.channels != (mode & 1) + 1) ||
-        (mode & 1 && info.channels > 2)
+        (!(mode & LSF_MIXING_MODE_BIT) && info.channels != (mode & LSF_CHANNELS_BIT) + 1) ||
+        (mode & LSF_CHANNELS_BIT && info.channels > 2)
     ) goto sndferror;
 
-    float *data = malloc(info.frames * (mode & 1 ? 2 : info.channels) * sizeof(float));
+    float *data = malloc(info.frames * (mode & LSF_CHANNELS_BIT ? 2 : info.channels) * sizeof(float));
     if (!data) goto sndferror;
 
     sf_count_t readframes = sf_readf_float(f, data, info.frames);
     sf_close(f);
     if (readframes < info.frames) goto afterallocerror;
 
-    if (mode & 1)
+    if (mode & LSF_CHANNELS_BIT)
     {
         if (info.channels == 1)
         {
-            if (mode & 12) normmonoframes(data, info.frames);
+            if (mode & LSF_STEREO_NORMALIZATION_MODE_BITS) normmonoframes(data, info.frames);
             size_t i = info.frames - 1;
             do { data[i << 1] = data[(i << 1) + 1] = data[i]; } while (i--);
         }
-        else switch (mode & 12)
+        else switch (mode & LSF_STEREO_NORMALIZATION_MODE_BITS)
         {
-            case 4:
+            case LSF_STEREO_SEPARATED_NORMALIZED:
             {
                 float max1 = -1, max2 = -1;
                 for (size_t i = 0; i < info.frames; i++)
@@ -136,7 +136,7 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
             }
             break;
 
-            case 8:
+            case LSF_STEREO_WHOLE_NORMALIZED:
                 normmonoframes(data, ((size_t)info.frames) << 1);
                 break;
 
@@ -146,13 +146,13 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
     }
     else
     {
-        if (mode & 2 && info.channels > 1) for (size_t f = 0; f < info.frames; f++)
+        if (mode & LSF_MIXING_MODE_BIT && info.channels > 1) for (size_t f = 0; f < info.frames; f++)
         {
             float sum = 0;
             for (size_t c = 0; c < info.channels; c++) sum += data[f * info.channels + c];
             data[f] = sum / (float)info.channels;
         }
-        if (mode & 4) normmonoframes(data, info.frames);
+        if (mode & LSF_MONO_NORMALIZED) normmonoframes(data, info.frames);
     }
 
     #if 0
@@ -246,8 +246,8 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
     alGenBuffers(1, &ret);
     if (alGetError() != AL_NO_ERROR) goto afterallocerror;
 
-    alBufferData(ret, mode & 1 ? AL_FORMAT_STEREO_FLOAT32 : AL_FORMAT_MONO_FLOAT32, data,
-        info.frames * ((mode & 1) + 1) * sizeof(float), info.samplerate);
+    alBufferData(ret, mode & LSF_CHANNELS_BIT ? AL_FORMAT_STEREO_FLOAT32 : AL_FORMAT_MONO_FLOAT32, data,
+        info.frames * ((mode & LSF_CHANNELS_BIT) + 1) * sizeof(float), info.samplerate);
     if (alGetError() != AL_NO_ERROR) { alDeleteBuffers(1, &ret); goto afterallocerror; }
 
     free(data);
