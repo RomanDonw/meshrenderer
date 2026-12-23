@@ -103,13 +103,14 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
     if (info.channels <= 0 || info.frames <= 0 || info.samplerate <= 0 ||
         (!mode & 2 && info.channels != (mode & 1) + 1) ||
         (mode & 1 && info.channels > 2)
-    ) { sf_close(f); return 1; }
+    ) goto sndferror;
 
     float *data = malloc(info.frames * (mode & 1 ? 2 : info.channels) * sizeof(float));
-    if (!data) { sf_close(f); return 1; }
+    if (!data) goto sndferror;
 
-    sf_readf_float(f, data, info.frames);
+    sf_count_t readframes = sf_readf_float(f, data, info.frames);
     sf_close(f);
+    if (readframes < info.frames) goto afterallocerror;
 
     if (mode & 1)
     {
@@ -243,11 +244,22 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
 
     ALuint ret;
     alGenBuffers(1, &ret);
+    if (alGetError() != AL_NO_ERROR) goto afterallocerror;
+
     alBufferData(ret, mode & 1 ? AL_FORMAT_STEREO_FLOAT32 : AL_FORMAT_MONO_FLOAT32, data,
         info.frames * ((mode & 1) + 1) * sizeof(float), info.samplerate);
+    if (alGetError() != AL_NO_ERROR) { alDeleteBuffers(1, &ret); goto afterallocerror; }
+
     free(data);
     *buffer = ret;
     return 0;
+    // =====================================
+    sndferror:
+        sf_close(f);
+    return 1;
+    afterallocerror:
+        free(data);
+    return 1;
 }
 
 void fb_init(Framebuffer * restrict fb, unsigned int width, unsigned int height, bool depthrendbuff, unsigned int MSAAsamples)
