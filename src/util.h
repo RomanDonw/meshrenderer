@@ -63,20 +63,6 @@ typedef unsigned char loadsound_flags_t;
 #define LSF_STEREO_SEPARATED_NORMALIZED 4
 #define LSF_STEREO_WHOLE_NORMALIZED 8
 
-/*
-#define LSF_MONO_MIXED_STRICT_BIT 2
-#define LSF_MONO_STRICT_FLAG 0
-#define LSF_MONO_MIXED_FLAG 2
-
-#define LSF_MONO_RAW_NORMALIZED_BIT
-#define LSF_MONO_RAW 0
-#define LSF_MONO_NORMALIZED 4
-
-#define LSF_STEREO_RAW 0
-#define LSF_STEREO_SEPARATED_NORMALIZED 2
-#define LSF_STEREO_WHOLE_NORMALIZED 4
-*/
-
 char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode);
 
 struct Framebuffer
