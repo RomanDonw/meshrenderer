@@ -33,37 +33,30 @@ char genshader(GLuint * restrict shader, GLenum type, const char *source, char *
 char linkprogram(GLuint program, char ** restrict log);
 char loadGLtexture(GLuint *texture, const char *file, bool genmipmap);
 
-enum loadsound_mode
-{
-    LOADSOUND_MODE_STRICT_RAW_MONO = 0,
-    LOADSOUND_MODE_STRICT_NORMALIZED_MONO = 1,
-    LOADSOUND_MODE_MIXED_RAW_MONO = 2,
-    LOADSOUND_MODE_MIXED_NORMALIZED_MONO = 3,
-    LOADSOUND_MODE_STRICT_RAW_STEREO = 4,
-    LOADSOUND_MODE_STRICT_SEPARATED_NORMALIZED_STEREO = 5,
-    LOADSOUND_MODE_STRICT_WHOLE_NORMALIZED_STEREO = 6
-} typedef loadsound_mode_t;
+// ========================================================================
 
-typedef unsigned char loadsound_flags_t;
+typedef unsigned char loadsound_mode_flags_t;
 
-#define LSF_CHANNELS_BIT 1
-#define LSF_CHANNELS_MONO 0
-#define LSF_CHANNELS_STEREO 1
+#define LSMF_CHANNELS_BIT 1
+#define LSMF_CHANNELS_MONO 0
+#define LSMF_CHANNELS_STEREO 1
 
-#define LSF_MIXING_MODE_BIT 2
-#define LSF_STRICT 0
-#define LSF_MIXED 1
+#define LSMF_MIXING_MODE_BIT 2
+#define LSMF_STRICT 0
+#define LSMF_MIXED 1
 
-#define LSF_MONO_NORMALIZE_BIT 4
-#define LSF_MONO_RAW 0
-#define LSF_MONO_NORMALIZED 4
+#define LSMF_MONO_NORMALIZE_BIT 4
+#define LSMF_MONO_RAW 0
+#define LSMF_MONO_NORMALIZED 4
 
-#define LSF_STEREO_NORMALIZATION_MODE_BITS 12
-#define LSF_STEREO_RAW 0
-#define LSF_STEREO_SEPARATED_NORMALIZED 4
-#define LSF_STEREO_WHOLE_NORMALIZED 8
+#define LSMF_STEREO_NORMALIZATION_MODE_BITS 12
+#define LSMF_STEREO_RAW 0
+#define LSMF_STEREO_SEPARATED_NORMALIZED 4
+#define LSMF_STEREO_WHOLE_NORMALIZED 8
 
-char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode);
+char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_flags_t mode);
+
+// ========================================================================
 
 struct Framebuffer
 {

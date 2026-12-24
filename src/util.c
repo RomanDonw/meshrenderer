@@ -84,6 +84,8 @@ char loadGLtexture(GLuint *texture, const char *file, bool genmipmap)
     return 0;
 }
 
+// ========================================================================
+
 static inline void normmonoframes(float *data, size_t length)
 {
     float max = -1;
@@ -93,36 +95,36 @@ static inline void normmonoframes(float *data, size_t length)
 }
 
 // TODO: add checking and, if required, channel remapping for stereo.
-char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mode)
+char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_flags_t mode)
 {
-    if (!(~mode & (LSF_STEREO_NORMALIZATION_MODE_BITS | LSF_CHANNELS_STEREO))) return 1;
+    if (!(~mode & (LSMF_STEREO_NORMALIZATION_MODE_BITS | LSMF_CHANNELS_STEREO))) return 1;
 
     SF_INFO info;
     SNDFILE *f = sf_open(path, SFM_READ, &info);
     if (!f) return 1;
     if (info.channels <= 0 || info.frames <= 0 || info.samplerate <= 0 ||
-        (!(mode & LSF_MIXING_MODE_BIT) && info.channels != (mode & LSF_CHANNELS_BIT) + 1) ||
-        (mode & LSF_CHANNELS_BIT && info.channels > 2)
+        (!(mode & LSMF_MIXING_MODE_BIT) && info.channels != (mode & LSMF_CHANNELS_BIT) + 1) ||
+        (mode & LSMF_CHANNELS_BIT && info.channels > 2)
     ) goto sndferror;
 
-    float *data = malloc(info.frames * (mode & LSF_CHANNELS_BIT ? 2 : info.channels) * sizeof(float));
+    float *data = malloc(info.frames * (mode & LSMF_CHANNELS_BIT ? 2 : info.channels) * sizeof(float));
     if (!data) goto sndferror;
 
     sf_count_t readframes = sf_readf_float(f, data, info.frames);
     sf_close(f);
     if (readframes < info.frames) goto afterallocerror;
 
-    if (mode & LSF_CHANNELS_BIT)
+    if (mode & LSMF_CHANNELS_BIT)
     {
         if (info.channels == 1)
         {
-            if (mode & LSF_STEREO_NORMALIZATION_MODE_BITS) normmonoframes(data, info.frames);
+            if (mode & LSMF_STEREO_NORMALIZATION_MODE_BITS) normmonoframes(data, info.frames);
             size_t i = info.frames - 1;
             do { data[i << 1] = data[(i << 1) + 1] = data[i]; } while (i--);
         }
-        else switch (mode & LSF_STEREO_NORMALIZATION_MODE_BITS)
+        else switch (mode & LSMF_STEREO_NORMALIZATION_MODE_BITS)
         {
-            case LSF_STEREO_SEPARATED_NORMALIZED:
+            case LSMF_STEREO_SEPARATED_NORMALIZED:
             {
                 float max1 = -1, max2 = -1;
                 for (size_t i = 0; i < info.frames; i++)
@@ -136,7 +138,7 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
             }
             break;
 
-            case LSF_STEREO_WHOLE_NORMALIZED:
+            case LSMF_STEREO_WHOLE_NORMALIZED:
                 normmonoframes(data, ((size_t)info.frames) << 1);
                 break;
 
@@ -146,21 +148,21 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
     }
     else
     {
-        if (mode & LSF_MIXING_MODE_BIT && info.channels > 1) for (size_t f = 0; f < info.frames; f++)
+        if (mode & LSMF_MIXING_MODE_BIT && info.channels > 1) for (size_t f = 0; f < info.frames; f++)
         {
             float sum = 0;
             for (size_t c = 0; c < info.channels; c++) sum += data[f * info.channels + c];
             data[f] = sum / (float)info.channels;
         }
-        if (mode & LSF_MONO_NORMALIZED) normmonoframes(data, info.frames);
+        if (mode & LSMF_MONO_NORMALIZED) normmonoframes(data, info.frames);
     }
 
     ALuint ret;
     alGenBuffers(1, &ret);
     if (alGetError() != AL_NO_ERROR) goto afterallocerror;
 
-    alBufferData(ret, mode & LSF_CHANNELS_BIT ? AL_FORMAT_STEREO_FLOAT32 : AL_FORMAT_MONO_FLOAT32, data,
-        info.frames * ((mode & LSF_CHANNELS_BIT) + 1) * sizeof(float), info.samplerate);
+    alBufferData(ret, mode & LSMF_CHANNELS_BIT ? AL_FORMAT_STEREO_FLOAT32 : AL_FORMAT_MONO_FLOAT32, data,
+        info.frames * ((mode & LSMF_CHANNELS_BIT) + 1) * sizeof(float), info.samplerate);
     if (alGetError() != AL_NO_ERROR) { alDeleteBuffers(1, &ret); goto afterallocerror; }
 
     free(data);
@@ -174,6 +176,8 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_flags_t mod
         free(data);
     return 1;
 }
+
+// ========================================================================
 
 void fb_init(Framebuffer * restrict fb, unsigned int width, unsigned int height, bool depthrendbuff, unsigned int MSAAsamples)
 {
