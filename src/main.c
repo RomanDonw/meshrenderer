@@ -114,7 +114,7 @@ static void onkey(GLFWwindow *w, int key, int scancode, int action, int mods)
 int main(int argc, char *argv[])
 {
     const char *meshpath = NULL, *texspath = NULL;
-    bool downscale = false, flipv = false, gldebug = false, usemipmaps = false;
+    bool downscale = false, flipv = false, gldebug = false, usemipmaps = false, flipu = false;
     unsigned int noisetexwidth = 800, noisetexheight = 600, MSAAsamples = 4;
     float mastergain = 0.4;
     /*
@@ -146,7 +146,7 @@ int main(int argc, char *argv[])
             {0}
         };
         int p;
-        while ((p = getopt_long(argc, argv, "m:dt:vf:", longopts, NULL)) != -1)
+        while ((p = getopt_long(argc, argv, "m:dt:vf:u", longopts, NULL)) != -1)
         {
             switch (p)
             {
@@ -164,6 +164,10 @@ int main(int argc, char *argv[])
 
                 case 'v':
                     flipv = true;
+                    break;
+
+                case 'u':
+                    flipu = true;
                     break;
 
                 case 256:
@@ -314,6 +318,7 @@ int main(int argc, char *argv[])
 
         glUniform1ui(glGetUniformLocation(modelprog, "downscale"), downscale);
         glUniform1ui(glGetUniformLocation(modelprog, "flipv"), flipv);
+        glUniform1ui(glGetUniformLocation(modelprog, "flipu"), flipu);
         glUniform1i(glGetUniformLocation(modelprog, "albedo"), 0);
 
         // ==========================================================================================

@@ -37,11 +37,11 @@ const shadersourcepair modelshaders =
 
     "uniform sampler2D albedo;\n"
 
-    "uniform bool flipv;\n"
+    "uniform bool flipu, flipv;\n"
 
     "void main(void)\n"
     "{\n"
-        "FragmentColor = texture(albedo, vec2(uv.x, flipv ? 1 - fract(uv.y) : uv.y));\n"
+        "FragmentColor = texture(albedo, vec2(flipu ? 1 - fract(uv.x) : uv.x, flipv ? 1 - fract(uv.y) : uv.y));\n"
     "}"
 };
 
