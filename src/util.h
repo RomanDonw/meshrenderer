@@ -43,7 +43,7 @@ typedef unsigned char loadsound_mode_flags_t;
 
 #define LSMF_MIXING_MODE_BIT 2
 #define LSMF_STRICT 0
-#define LSMF_MIXED 1
+#define LSMF_MIXED 2
 
 #define LSMF_MONO_NORMALIZE_BIT 4
 #define LSMF_MONO_RAW 0

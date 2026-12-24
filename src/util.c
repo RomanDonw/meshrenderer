@@ -110,9 +110,17 @@ char loadsound(ALuint * restrict buffer, const char *path, loadsound_mode_flags_
     float *data = malloc(info.frames * (mode & LSMF_CHANNELS_BIT ? 2 : info.channels) * sizeof(float));
     if (!data) goto sndferror;
 
-    sf_count_t readframes = sf_readf_float(f, data, info.frames);
-    sf_close(f);
-    if (readframes < info.frames) goto afterallocerror;
+    {
+        size_t frsoff = 0;
+        while (true)
+        {
+            const size_t frsreq = info.frames - frsoff;
+            sf_count_t frscnt = sf_readf_float(f, data + frsoff * info.channels, frsreq);
+            if (!frscnt || frscnt == frsreq) break;
+            else if (frscnt < 0) { free(data); goto sndferror; }
+            frsoff += frscnt;
+        }
+    }
 
     if (mode & LSMF_CHANNELS_BIT)
     {
