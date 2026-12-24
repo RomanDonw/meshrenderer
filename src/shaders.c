@@ -19,12 +19,13 @@ const shadersourcepair modelshaders =
     "uniform mat4 proj;\n"
     "uniform mat4 view;\n"
 
-    "uniform bool downscale;\n"
+    "uniform bool downscale, flipz;\n"
 
     "void main(void)\n"
     "{"
         "uv = vuv;\n"
-        "gl_Position = proj * view * vec4(downscale ? vpos * vec3(0.0254) : vpos, 1);\n"
+        "vec3 pos = vec3(vpos.x, vpos.y, (flipz ? -1 : 1) * vpos.z);\n"
+        "gl_Position = proj * view * vec4(downscale ? pos * vec3(0.0254) : pos, 1);\n"
     "}",
 
     // ========================================
