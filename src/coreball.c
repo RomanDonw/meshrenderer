@@ -53,9 +53,9 @@ char coreball_init(const vec3f pos, float scale/*, const CoreballSFXOptions * re
     if (loadGLtexture(&textures.normal, "res/coreball/normal.png", false))
     { puts("failed loading texture res/coreball/normal.png"); goto errorquit_texture_flow; }
 
-    if (loadsound(albuffers, "res/coreball/ambient.opus", LSMF_MONO_RAW | LSMF_STRICT | LSMF_CHANNELS_MONO))
+    if (loadsound(albuffers, "res/coreball/ambient.opus", LSMF_MONO_NORMALIZED | LSMF_STRICT | LSMF_CHANNELS_MONO))
     { puts("failed to load sound res/coreball/ambient.opus"); goto errorquit_textures; }
-    if (loadsound(albuffers + 1, "res/coreball/hit.opus", LSMF_MONO_RAW | LSMF_STRICT | LSMF_CHANNELS_MONO))
+    if (loadsound(albuffers + 1, "res/coreball/hit.opus", LSMF_MONO_NORMALIZED | LSMF_STRICT | LSMF_CHANNELS_MONO))
     { puts("failed to load sound res/coreball/hit.opus"); alDeleteBuffers(1, albuffers); goto errorquit_textures; }
 
     alGenSources(2, alsources);
